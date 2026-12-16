@@ -15,7 +15,7 @@ Funciona com o app de desktop do Spotify e lê a música pelos controles de míd
 
 ## Baixar e usar
 
-1. Abra a página **[Releases](../../releases/latest)** e baixe o `SpotIsland.exe`.
+1. Abra **[download/SpotIsland.exe](download/SpotIsland.exe)** e clique no botão de download (ícone ⤓ à direita, ou "View raw").
 2. Dê dois cliques. Se aparecer "O Windows protegeu o computador", clique em **Mais informações → Executar assim mesmo** (o exe não é assinado).
 3. Abra o Spotify e toque uma música.
 
