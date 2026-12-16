@@ -1,12 +1,15 @@
 <Window x:Class="SpotIsland.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:SpotIsland"
         Title="SpotIsland" Width="520" Height="230"
         WindowStyle="None" AllowsTransparency="True" Background="Transparent"
         Topmost="True" ShowInTaskbar="False" ResizeMode="NoResize"
         UseLayoutRounding="True"
         FontFamily="Segoe UI Variable Display, Segoe UI">
     <Window.Resources>
+        <local:ProportionalRadiusConverter x:Key="ArtRadius"/>
+
         <Style x:Key="IconButton" TargetType="Button">
             <Setter Property="Width" Value="40"/>
             <Setter Property="Height" Value="40"/>
@@ -52,14 +55,23 @@
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
         </Style>
+        <!-- #A6 sobre preto ≈ 8,5:1 -->
         <Style x:Key="Subtitle" TargetType="TextBlock">
-            <Setter Property="Foreground" Value="#8EFFFFFF"/>
+            <Setter Property="Foreground" Value="#FFA6A6A6"/>
+            <Setter Property="FontWeight" Value="Medium"/>
             <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+        </Style>
+        <Style x:Key="Time" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="#FFA6A6A6"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="Medium"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Typography.NumeralAlignment" Value="Tabular"/>
         </Style>
     </Window.Resources>
 
     <Grid x:Name="Island" HorizontalAlignment="Center" VerticalAlignment="Top"
-          Width="260" Height="32" SizeChanged="Island_SizeChanged"
+          Width="160" Height="0" SizeChanged="Island_SizeChanged"
           MouseEnter="Island_MouseEnter" MouseLeave="Island_MouseLeave">
 
         <!-- Formato do notch: reto em cima, arredondado embaixo, curvas invertidas nas pontas -->
@@ -68,65 +80,32 @@
                 <DropShadowEffect x:Name="Glow" BlurRadius="20" ShadowDepth="2" Direction="270" Opacity="0.35" Color="Black"/>
             </Path.Effect>
         </Path>
+        <!-- Linha de contorno sutil na cor da capa, para separar o notch de fundos escuros -->
+        <Path x:Name="KeyLine" StrokeThickness="1" Opacity="0.28" Stroke="{DynamicResource Accent}"/>
 
-        <Grid x:Name="Body" Margin="10,0">
-            <!-- Fechado -->
-            <Grid x:Name="Compact" Margin="10,0,12,0" Opacity="0">
-                <Border x:Name="CompactArtFrame" Width="20" Height="20" CornerRadius="5" Background="#1C1C1E"
-                        HorizontalAlignment="Left" VerticalAlignment="Center">
-                    <Border.Clip><RectangleGeometry Rect="0,0,20,20" RadiusX="5" RadiusY="5"/></Border.Clip>
-                    <Image x:Name="CompactArt" Stretch="UniformToFill"/>
-                </Border>
-                <StackPanel x:Name="CompactBars" Orientation="Horizontal" HorizontalAlignment="Right"
-                            VerticalAlignment="Center" Height="14"/>
-            </Grid>
+        <Grid x:Name="Body" Margin="10,0" ClipToBounds="False">
+            <!-- Texto do aviso de troca de música -->
+            <StackPanel x:Name="Peek" HorizontalAlignment="Left" VerticalAlignment="Top" Width="214"
+                        Margin="64,13,0,0" Opacity="0" Visibility="Collapsed" IsHitTestVisible="False">
+                <TextBlock Text="Tocando agora" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource Accent}"/>
+                <TextBlock x:Name="PeekTitle" Style="{StaticResource Title}" FontSize="13.5" Margin="0,1,0,0"/>
+                <TextBlock x:Name="PeekArtist" Style="{StaticResource Subtitle}" FontSize="12"/>
+            </StackPanel>
 
-            <!-- Aviso de troca de música -->
-            <Grid x:Name="Peek" Width="300" Height="64" HorizontalAlignment="Left" VerticalAlignment="Top"
-                  Margin="14,0,0,0" Opacity="0" Visibility="Collapsed">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="Auto"/>
-                </Grid.ColumnDefinitions>
-                <Border Width="40" Height="40" CornerRadius="10" Background="#1C1C1E" VerticalAlignment="Center">
-                    <Border.Clip><RectangleGeometry Rect="0,0,40,40" RadiusX="10" RadiusY="10"/></Border.Clip>
-                    <Image x:Name="PeekArt" Stretch="UniformToFill"/>
-                </Border>
-                <StackPanel Grid.Column="1" Margin="12,0,10,0" VerticalAlignment="Center">
-                    <TextBlock Text="TOCANDO AGORA" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource Accent}"/>
-                    <TextBlock x:Name="PeekTitle" Style="{StaticResource Title}" FontSize="13.5" Margin="0,1,0,0"/>
-                    <TextBlock x:Name="PeekArtist" Style="{StaticResource Subtitle}" FontSize="12"/>
-                </StackPanel>
-                <StackPanel x:Name="PeekBars" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Height="16"/>
-            </Grid>
-
-            <!-- Expandido -->
-            <Grid x:Name="Expanded" Width="364" HorizontalAlignment="Left" VerticalAlignment="Top"
-                  Margin="18,16,0,0" Opacity="0" Visibility="Collapsed">
+            <!-- Conteúdo extra do estado expandido -->
+            <Grid x:Name="Expanded" Width="368" HorizontalAlignment="Left" VerticalAlignment="Top"
+                  Margin="16,16,0,0" Opacity="0" Visibility="Collapsed">
                 <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="62"/>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
 
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
-                    <Border x:Name="ArtFrame" Width="62" Height="62" CornerRadius="14" Background="#1C1C1E"
-                            Cursor="Hand" MouseLeftButtonUp="Art_Click" ToolTip="Abrir o Spotify">
-                        <Border.Clip><RectangleGeometry Rect="0,0,62,62" RadiusX="14" RadiusY="14"/></Border.Clip>
-                        <Image x:Name="ExpandedArt" Stretch="UniformToFill"/>
-                    </Border>
-                    <StackPanel Grid.Column="1" Margin="14,0,10,0" VerticalAlignment="Center">
-                        <TextBlock x:Name="TitleText" Style="{StaticResource Title}" FontSize="15"/>
-                        <TextBlock x:Name="ArtistText" Style="{StaticResource Subtitle}" FontSize="13" Margin="0,2,0,0"/>
-                    </StackPanel>
-                    <StackPanel x:Name="ExpandedBars" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Height="18"/>
-                </Grid>
+                <!-- A capa e o equalizador são compartilhados e ficam por cima; aqui só o texto -->
+                <StackPanel Margin="76,0,36,0" VerticalAlignment="Center">
+                    <TextBlock x:Name="TitleText" Style="{StaticResource Title}" FontSize="15"/>
+                    <TextBlock x:Name="ArtistText" Style="{StaticResource Subtitle}" FontSize="13" Margin="0,2,0,0"/>
+                </StackPanel>
 
                 <Grid Grid.Row="1" Margin="0,14,0,0">
                     <Grid.ColumnDefinitions>
@@ -134,29 +113,57 @@
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="40"/>
                     </Grid.ColumnDefinitions>
-                    <TextBlock x:Name="ElapsedText" Foreground="#7AFFFFFF" FontSize="11" VerticalAlignment="Center" Text="0:00"/>
+                    <TextBlock x:Name="ElapsedText" Style="{StaticResource Time}" Text="0:00"/>
                     <Grid x:Name="Track" Grid.Column="1" Height="16" Background="Transparent" Cursor="Hand"
+                          AutomationProperties.Name="Posição da música"
                           MouseLeftButtonDown="Track_MouseDown" MouseEnter="Track_MouseEnter" MouseLeave="Track_MouseLeave">
-                        <Border x:Name="TrackBg" Height="4" CornerRadius="2" Background="#2EFFFFFF" VerticalAlignment="Center"/>
-                        <Border x:Name="TrackFill" Height="4" CornerRadius="2" Background="{DynamicResource Accent}"
+                        <Border x:Name="TrackBg" Height="4" CornerRadius="3" Background="#33FFFFFF" VerticalAlignment="Center"/>
+                        <Border x:Name="TrackFill" Height="4" CornerRadius="3" Background="{DynamicResource Accent}"
                                 HorizontalAlignment="Left" VerticalAlignment="Center" Width="0"/>
                     </Grid>
-                    <TextBlock x:Name="RemainingText" Grid.Column="2" Foreground="#7AFFFFFF" FontSize="11"
-                               VerticalAlignment="Center" HorizontalAlignment="Right" Text="-0:00"/>
+                    <TextBlock x:Name="RemainingText" Grid.Column="2" Style="{StaticResource Time}"
+                               HorizontalAlignment="Right" Text="-0:00"/>
                 </Grid>
 
                 <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,4,0,0">
-                    <Button Style="{StaticResource IconButton}" Click="Prev_Click" ToolTip="Anterior">
+                    <Button Style="{StaticResource IconButton}" Click="Prev_Click"
+                            ToolTip="Faixa anterior" AutomationProperties.Name="Faixa anterior">
                         <Path Style="{StaticResource Icon}" Data="M19,5 L10,12 L19,19 Z M5,5 H7 V19 H5 Z"/>
                     </Button>
-                    <Button Style="{StaticResource IconButton}" Click="Play_Click" Width="50" Height="50" Margin="22,0">
+                    <Button x:Name="PlayButton" Style="{StaticResource IconButton}" Click="Play_Click"
+                            Width="50" Height="50" Margin="22,0"
+                            ToolTip="Tocar" AutomationProperties.Name="Tocar">
                         <Path x:Name="PlayIcon" Style="{StaticResource Icon}" Width="22" Height="22" Data="M7,4 L20,12 L7,20 Z"/>
                     </Button>
-                    <Button Style="{StaticResource IconButton}" Click="Next_Click" ToolTip="Próxima">
+                    <Button Style="{StaticResource IconButton}" Click="Next_Click"
+                            ToolTip="Próxima faixa" AutomationProperties.Name="Próxima faixa">
                         <Path Style="{StaticResource Icon}" Data="M5,5 L14,12 L5,19 Z M17,5 H19 V19 H17 Z"/>
                     </Button>
                 </StackPanel>
             </Grid>
+
+            <!-- Capa compartilhada: muda de tamanho e posição entre os estados -->
+            <Border x:Name="Art" HorizontalAlignment="Left" VerticalAlignment="Top"
+                    Width="20" Height="20" Margin="10,6,0,0" Opacity="0"
+                    Background="#1C1C1E" Cursor="Hand" MouseLeftButtonUp="Art_Click"
+                    ToolTip="Abrir o Spotify" AutomationProperties.Name="Abrir o Spotify"
+                    CornerRadius="{Binding ActualWidth, RelativeSource={RelativeSource Self}, Converter={StaticResource ArtRadius}}">
+                <Border x:Name="ArtImage"
+                        CornerRadius="{Binding ActualWidth, RelativeSource={RelativeSource Self}, Converter={StaticResource ArtRadius}}">
+                    <Border.Background>
+                        <ImageBrush x:Name="ArtBrush" Stretch="UniformToFill"/>
+                    </Border.Background>
+                </Border>
+            </Border>
+
+            <!-- Equalizador compartilhado -->
+            <StackPanel x:Name="Bars" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top"
+                        Height="14" Margin="0,9,12,0" Opacity="0" IsHitTestVisible="False"
+                        RenderTransformOrigin="1,0.5">
+                <StackPanel.RenderTransform>
+                    <ScaleTransform x:Name="BarsScale"/>
+                </StackPanel.RenderTransform>
+            </StackPanel>
         </Grid>
     </Grid>
 </Window>

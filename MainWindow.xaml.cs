@@ -58,9 +58,7 @@ public partial class MainWindow : Window
         InitializeComponent();
         Resources["Accent"] = _accent;
 
-        BuildBars(CompactBars, 14, 3);
-        BuildBars(PeekBars, 16, 3);
-        BuildBars(ExpandedBars, 18, 3.5);
+        BuildBars(Bars, 14, 3);
 
         Island.Width = Sizes[NotchState.Hidden].Width;
         Island.Height = 0;
@@ -120,13 +118,13 @@ public partial class MainWindow : Window
             if (art != null)
             {
                 _hasArt = true;
-                CompactArt.Source = PeekArt.Source = ExpandedArt.Source = art;
+                ArtBrush.ImageSource = art;
                 AnimateAccent(ColorExtractor.Accent(art) ?? SpotifyGreen);
-                Pop(CompactArtFrame);
+                if (!ReducedMotion) Pop(Art);
             }
         }
 
-        PlayIcon.Data = snap.IsPlaying ? PauseGeometry : PlayGeometry;
+        SetPlayIcon(snap.IsPlaying);
         SetBarsPlaying(snap.IsPlaying);
         UpdateProgress();
         UpdateState();
@@ -173,6 +171,19 @@ public partial class MainWindow : Window
         return NotchState.Closed;
     }
 
+    /// Posição da capa (esquerda, topo, lado) e do equalizador (direita, topo, escala)
+    /// em cada estado, em coordenadas do corpo do notch. Margens iguais em volta da capa
+    /// (live-activities.md › Creating Live Activity layouts: margens concêntricas).
+    private static (Thickness art, double artSize, Thickness bars, double barsScale) LayoutFor(NotchState s) => s switch
+    {
+        NotchState.Peek => (new Thickness(12, 12, 0, 0), 40, new Thickness(0, 25, 16, 0), 1.15),
+        NotchState.Open => (new Thickness(16, 16, 0, 0), 62, new Thickness(0, 40, 16, 0), 1.3),
+        _ => (new Thickness(6, 6, 0, 0), 20, new Thickness(0, 9, 10, 0), 1.0),
+    };
+
+    /// Windows: Configurações › Acessibilidade › Efeitos visuais › Efeitos de animação.
+    private static bool ReducedMotion => !SystemParameters.ClientAreaAnimation;
+
     private void UpdateState()
     {
         var next = ComputeState();
@@ -183,42 +194,57 @@ public partial class MainWindow : Window
         var size = Sizes[next];
         bool growing = size.Height > Sizes[prev].Height;
 
-        // Mola ao abrir (com leve "quique"), desaceleração suave ao fechar.
-        IEasingFunction ease = growing
-            ? new ElasticEase { Oscillations = 1, Springiness = 7, EasingMode = EasingMode.EaseOut }
-            : new CubicEase { EasingMode = EasingMode.EaseOut };
-        var dur = TimeSpan.FromMilliseconds(growing ? 620 : 380);
+        // Abrir: mola curta, com pouco quique (passar o mouse é frequente; motion.md › Providing feedback).
+        // Fechar: desaceleração suave. Com "Efeitos de animação" desligado, só transições curtas.
+        IEasingFunction ease;
+        TimeSpan dur;
+        if (ReducedMotion) { ease = new CubicEase { EasingMode = EasingMode.EaseOut }; dur = TimeSpan.FromMilliseconds(160); }
+        else if (growing) { ease = new ElasticEase { Oscillations = 1, Springiness = 10, EasingMode = EasingMode.EaseOut }; dur = TimeSpan.FromMilliseconds(500); }
+        else { ease = new CubicEase { EasingMode = EasingMode.EaseOut }; dur = TimeSpan.FromMilliseconds(300); }
 
         Island.BeginAnimation(WidthProperty, new DoubleAnimation(size.Width, dur) { EasingFunction = ease });
         Island.BeginAnimation(HeightProperty, new DoubleAnimation(size.Height, dur) { EasingFunction = ease });
         Island.IsHitTestVisible = next != NotchState.Hidden;
 
+        // Capa e equalizador não somem: andam até o novo lugar (live-activities.md › Animate layout changes).
+        var (artMargin, artSize, barsMargin, barsScale) = LayoutFor(next);
+        Art.BeginAnimation(MarginProperty, new ThicknessAnimation(artMargin, dur) { EasingFunction = ease });
+        Art.BeginAnimation(WidthProperty, new DoubleAnimation(artSize, dur) { EasingFunction = ease });
+        Art.BeginAnimation(HeightProperty, new DoubleAnimation(artSize, dur) { EasingFunction = ease });
+        Bars.BeginAnimation(MarginProperty, new ThicknessAnimation(barsMargin, dur) { EasingFunction = ease });
+        BarsScale.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(barsScale, dur) { EasingFunction = ease });
+        BarsScale.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(barsScale, dur) { EasingFunction = ease });
+
+        bool hasMedia = next is NotchState.Closed or NotchState.Peek or NotchState.Open;
+        var fadeDur = TimeSpan.FromMilliseconds(ReducedMotion ? 120 : 200);
+        Art.BeginAnimation(OpacityProperty, new DoubleAnimation(hasMedia ? 1 : 0, fadeDur));
+        Bars.BeginAnimation(OpacityProperty, new DoubleAnimation(hasMedia ? 1 : 0, fadeDur));
+
         if (next == NotchState.Open) UpdateProgress();
 
-        ShowContent(Compact, next == NotchState.Closed);
         ShowContent(Peek, next == NotchState.Peek);
         ShowContent(Expanded, next == NotchState.Open);
     }
 
-    /// Conteúdo aparece depois que o notch já cresceu; some rápido antes de encolher.
+    /// Texto e controles aparecem depois que o notch cresceu; somem rápido antes de encolher.
     private void ShowContent(FrameworkElement el, bool show)
     {
         if (show)
         {
             el.Visibility = Visibility.Visible;
-            el.BeginAnimation(OpacityProperty, new DoubleAnimation(1, TimeSpan.FromMilliseconds(240))
-            { BeginTime = TimeSpan.FromMilliseconds(160), EasingFunction = new QuadraticEase() });
+            el.BeginAnimation(OpacityProperty, new DoubleAnimation(1, TimeSpan.FromMilliseconds(220))
+            {
+                BeginTime = TimeSpan.FromMilliseconds(ReducedMotion ? 0 : 140),
+                EasingFunction = new QuadraticEase()
+            });
         }
-        else if (el.Opacity > 0 || el.Visibility == Visibility.Visible)
+        else if (el.Visibility == Visibility.Visible)
         {
-            var fade = new DoubleAnimation(0, TimeSpan.FromMilliseconds(110));
+            var fade = new DoubleAnimation(0, TimeSpan.FromMilliseconds(100));
             fade.Completed += (_, _) =>
             {
-                bool stillHidden =
-                    (el == Compact && _state != NotchState.Closed) ||
-                    (el == Peek && _state != NotchState.Peek) ||
-                    (el == Expanded && _state != NotchState.Open);
-                if (stillHidden && el != Compact) el.Visibility = Visibility.Collapsed;
+                bool stillHidden = (el == Peek && _state != NotchState.Peek) || (el == Expanded && _state != NotchState.Open);
+                if (stillHidden) el.Visibility = Visibility.Collapsed;
             };
             el.BeginAnimation(OpacityProperty, fade);
         }
@@ -226,19 +252,22 @@ public partial class MainWindow : Window
 
     private void Island_SizeChanged(object sender, SizeChangedEventArgs e)
     {
-        Shape.Data = BuildNotch(Island.ActualWidth, Island.ActualHeight);
+        Shape.Data = BuildNotch(Island.ActualWidth, Island.ActualHeight, closed: true);
+        KeyLine.Data = BuildNotch(Island.ActualWidth, Island.ActualHeight, closed: false);
     }
 
     /// Reto em cima, cantos de baixo arredondados e curvas invertidas onde encosta no topo da tela.
-    private static Geometry? BuildNotch(double w, double h)
+    /// closed=false gera só o contorno lateral e inferior (sem a borda de cima, que encosta na tela).
+    private static Geometry? BuildNotch(double w, double h, bool closed)
     {
         if (h < 0.5 || w < 2 * Ear + 2) return null;
         double r = Math.Min(Math.Min(h * 0.4, 22), (w - 2 * Ear) / 2);
         double ear = Math.Min(Ear, h);
         var c = CultureInfo.InvariantCulture;
         string d = string.Format(c,
-            "M0,0 L{0},0 A{2},{2} 0 0 0 {1},{2} L{1},{3} A{4},{4} 0 0 1 {5},{6} L{7},{6} A{4},{4} 0 0 1 {8},{3} L{8},{2} A{2},{2} 0 0 0 0,0 Z",
+            "M{0},0 A{2},{2} 0 0 0 {1},{2} L{1},{3} A{4},{4} 0 0 1 {5},{6} L{7},{6} A{4},{4} 0 0 1 {8},{3} L{8},{2} A{2},{2} 0 0 0 0,0",
             w, w - ear, ear, h - r, r, w - ear - r, h, ear + r, ear);
+        d = closed ? "M0,0 L" + d.Substring(1) + " Z" : d;
         var g = Geometry.Parse(d);
         g.Freeze();
         return g;
@@ -292,7 +321,11 @@ public partial class MainWindow : Window
         _barsPlaying = playing;
         foreach (var st in _bars)
         {
-            if (playing)
+            if (playing && ReducedMotion)
+            {
+                st.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(0.4 + _rng.NextDouble() * 0.5, TimeSpan.FromMilliseconds(150)));
+            }
+            else if (playing)
             {
                 var anim = new DoubleAnimationUsingKeyFrames { RepeatBehavior = RepeatBehavior.Forever };
                 double t = 0;
@@ -329,8 +362,16 @@ public partial class MainWindow : Window
 
     private async void Play_Click(object sender, RoutedEventArgs e)
     {
-        if (_snap != null) PlayIcon.Data = _snap.IsPlaying ? PlayGeometry : PauseGeometry; // resposta imediata
+        if (_snap != null) SetPlayIcon(!_snap.IsPlaying); // resposta imediata
         await _media.TogglePlayPauseAsync();
+    }
+
+    private void SetPlayIcon(bool playing)
+    {
+        PlayIcon.Data = playing ? PauseGeometry : PlayGeometry;
+        var label = playing ? "Pausar" : "Tocar";
+        PlayButton.ToolTip = label;
+        System.Windows.Automation.AutomationProperties.SetName(PlayButton, label);
     }
 
     private async void Next_Click(object sender, RoutedEventArgs e) => await _media.NextAsync();
@@ -400,4 +441,13 @@ public partial class MainWindow : Window
         var hwnd = new WindowInteropHelper(this).Handle;
         SetWindowLong(hwnd, GWL_EXSTYLE, GetWindowLong(hwnd, GWL_EXSTYLE) | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE);
     }
+}
+
+/// Raio proporcional ao lado da capa, para ficar concêntrico com o notch em qualquer tamanho.
+public sealed class ProportionalRadiusConverter : System.Windows.Data.IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+        => new CornerRadius((double)value * 0.28);
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
+        => throw new NotSupportedException();
 }

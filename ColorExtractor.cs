@@ -33,9 +33,25 @@ public static class ColorExtractor
             if (s < 0.08) return Color.FromRgb(235, 235, 235); // capa monocromática → branco suave
             s = Math.Max(s, 0.55);
             l = Math.Clamp(l, 0.55, 0.68);
-            return FromHsl(hue, s, l);
+
+            // Garante pelo menos 4,5:1 contra o fundo preto (accessibility.md › Vision):
+            // azuis e roxos ficam escuros demais com a mesma luminosidade dos amarelos.
+            var c = FromHsl(hue, s, l);
+            while (ContrastOnBlack(c) < 4.5 && l < 0.9)
+            {
+                l += 0.02;
+                c = FromHsl(hue, s, l);
+            }
+            return c;
         }
         catch { return null; }
+    }
+
+    public static double ContrastOnBlack(Color c)
+    {
+        static double Lin(byte v) { double x = v / 255.0; return x <= 0.04045 ? x / 12.92 : Math.Pow((x + 0.055) / 1.055, 2.4); }
+        double lum = 0.2126 * Lin(c.R) + 0.7152 * Lin(c.G) + 0.0722 * Lin(c.B);
+        return (lum + 0.05) / 0.05;
     }
 
     private static (double h, double s, double l) ToHsl(double r, double g, double b)
