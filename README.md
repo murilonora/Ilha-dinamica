@@ -19,7 +19,7 @@ Funciona com o app de desktop do Spotify e lê a música pelos controles de míd
 2. Dê dois cliques. Se aparecer "O Windows protegeu o computador", clique em **Mais informações → Executar assim mesmo** (o exe não é assinado).
 3. Abra o Spotify e toque uma música.
 
-Ele Ele não aparece na barra de tarefas: as opções ficam no ícone da bandeja (perto do relógio):
+O app não aparece na barra de tarefas: as opções ficam no ícone da bandeja (perto do relógio):
 
 - **Esconder quando nada estiver tocando**
 - **Iniciar com o Windows**
