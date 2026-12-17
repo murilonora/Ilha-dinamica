@@ -41,6 +41,8 @@ public partial class StandByWindow : Window
             PreviewKeyDown += (_, _) => Dismiss();
         }
 
+        // Respiro de 7% em cada lado, em qualquer tamanho de tela.
+        SizeChanged += (_, e) => Scaler.Margin = new Thickness(e.NewSize.Width * 0.07, 0, e.NewSize.Width * 0.07, 0);
         _notch.NowPlayingChanged += Refresh;
         _clock.Tick += (_, _) => Tick();
         Loaded += (_, _) =>

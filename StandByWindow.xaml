@@ -6,7 +6,7 @@
         FontFamily="Segoe UI Variable Display, Segoe UI">
     <Grid>
         <!-- Composição desenhada em 1280×520 e escalada para qualquer tela -->
-        <Viewbox Margin="7%,0" Stretch="Uniform">
+        <Viewbox x:Name="Scaler" Stretch="Uniform">
             <Grid x:Name="Composition" Width="1280" Height="520">
                 <Grid.RenderTransform>
                     <TranslateTransform x:Name="Drift"/>
