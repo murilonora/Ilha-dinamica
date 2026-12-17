@@ -64,6 +64,7 @@ public partial class App : Application
         menu.Items.Add(new WinForms.ToolStripSeparator());
         menu.Items.Add(standBy);
         menu.Items.Add("Mostrar relógio agora", null, (_, _) => ShowStandBy());
+        menu.Items.Add("Cidade do clima…", null, (_, _) => new CityDialog().Show());
         menu.Items.Add(deviceCard);
         menu.Items.Add(new WinForms.ToolStripSeparator());
         menu.Items.Add(autostart);

@@ -27,6 +27,32 @@ public static class Settings
     /// Cartão no notch quando um fone ou caixa de som Bluetooth conecta (padrão: sim).
     public static bool DeviceCardEnabled { get => Get("DeviceCardEnabled", true); set => Set("DeviceCardEnabled", value); }
 
+    /// Cidade do clima escolhida pela pessoa (vazia = usar a localização do Windows).
+    public static string? WeatherCity => Read("WeatherCity") as string;
+    public static double? WeatherLatitude => double.TryParse(Read("WeatherLat") as string, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var v) ? v : null;
+    public static double? WeatherLongitude => double.TryParse(Read("WeatherLon") as string, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var v) ? v : null;
+
+    public static void SetWeatherCity(string? name, double lat = 0, double lon = 0)
+    {
+        using (var k = Registry.CurrentUser.CreateSubKey(Key))
+        {
+            if (name == null) { k.DeleteValue("WeatherCity", false); k.DeleteValue("WeatherLat", false); k.DeleteValue("WeatherLon", false); }
+            else
+            {
+                k.SetValue("WeatherCity", name);
+                k.SetValue("WeatherLat", lat.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                k.SetValue("WeatherLon", lon.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            }
+        }
+        Changed?.Invoke();
+    }
+
+    private static object? Read(string name)
+    {
+        using var k = Registry.CurrentUser.OpenSubKey(Key);
+        return k?.GetValue(name);
+    }
+
     private static bool Get(string name, bool fallback)
     {
         using var k = Registry.CurrentUser.OpenSubKey(Key);

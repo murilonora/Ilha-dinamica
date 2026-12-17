@@ -22,6 +22,7 @@ public partial class StandByWindow : Window
     private DateTime _shownAt;
     private int _lastMinute = -1;
     private bool _closing;
+    private DateTime _weatherAt = DateTime.MinValue;
 
     public StandByWindow(MainWindow notch, bool demo = false)
     {
@@ -108,6 +109,7 @@ public partial class StandByWindow : Window
             var day = now.ToString("dddd", PtBr).Replace("-feira", "");
             DateText.Text = char.ToUpper(day[0], PtBr) + day[1..] + ", " + now.ToString("d 'de' MMMM", PtBr);
             if (!first) MoveSlightly();
+            if (DateTime.Now - _weatherAt > TimeSpan.FromMinutes(20)) _ = LoadWeatherAsync();
         }
         UpdateProgress();
 
@@ -119,6 +121,44 @@ public partial class StandByWindow : Window
             _lastIdle = idle;
         }
     }
+
+    private async System.Threading.Tasks.Task LoadWeatherAsync()
+    {
+        _weatherAt = DateTime.Now;
+        var w = await WeatherService.GetAsync();
+        if (w == null) { WeatherRow.Visibility = Visibility.Collapsed; return; }
+        WeatherIcon.Data = WeatherGlyph(w.Kind, w.IsDay);
+        WeatherTemp.Text = $"{Math.Round(w.Temperature):0}°";
+        WeatherText.Text = w.Description;
+        WeatherRange.Text = $"máx. {Math.Round(w.Max):0}°  mín. {Math.Round(w.Min):0}°";
+        if (WeatherRow.Visibility != Visibility.Visible)
+        {
+            WeatherRow.Opacity = 0;
+            WeatherRow.Visibility = Visibility.Visible;
+            WeatherRow.BeginAnimation(OpacityProperty, new DoubleAnimation(1, TimeSpan.FromMilliseconds(500)));
+        }
+    }
+
+    // Ícones em traço, grade 24×24.
+    private const string Cloud = "M7,18 H17 A4,4 0 0 0 17.5,10 A5.5,5.5 0 0 0 7,9.5 A4.3,4.3 0 0 0 7,18 Z";
+    private const string HighCloud = "M7,14 H17 A4,4 0 0 0 17.5,6 A5.5,5.5 0 0 0 7,5.5 A4.3,4.3 0 0 0 7,14 Z";
+
+    private static Geometry WeatherGlyph(WeatherKind kind, bool day) => Geometry.Parse(kind switch
+    {
+        WeatherKind.Clear when day =>
+            "M16,12 A4,4 0 1 1 8,12 A4,4 0 1 1 16,12 Z M12,2 V4 M12,20 V22 M2,12 H4 M20,12 H22 " +
+            "M4.9,4.9 L6.3,6.3 M17.7,17.7 L19.1,19.1 M4.9,19.1 L6.3,17.7 M17.7,6.3 L19.1,4.9",
+        WeatherKind.Clear => "M20,14.5 A8,8 0 1 1 9.5,4 A6.5,6.5 0 0 0 20,14.5 Z",
+        WeatherKind.PartlyCloudy =>
+            "M9,2.5 V4 M3,8.5 H4.5 M4.8,4.3 L5.8,5.3 M13.2,4.3 L12.2,5.3 M5.8,11 A3.5,3.5 0 0 1 12.4,7.2 " +
+            "M8,20 H17.5 A3.5,3.5 0 0 0 17.8,13 A5,5 0 0 0 8.3,12.4 A3.8,3.8 0 0 0 8,20 Z",
+        WeatherKind.Fog => "M4,8 H20 M4,12 H20 M6,16 H18 M8,20 H16",
+        WeatherKind.Drizzle => HighCloud + " M9.5,17.5 L9,19 M14.5,17.5 L14,19",
+        WeatherKind.Rain => HighCloud + " M8.5,17 L7.5,20 M12.5,17 L11.5,20 M16.5,17 L15.5,20",
+        WeatherKind.Snow => HighCloud + " M8.5,18 L8.5,18.01 M12,20 L12,20.01 M15.5,18 L15.5,18.01",
+        WeatherKind.Storm => HighCloud + " M12.5,15 L10.5,18.5 H13.5 L11.5,22",
+        _ => Cloud,
+    });
 
     private void UpdateProgress()
     {
