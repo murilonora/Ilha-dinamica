@@ -57,8 +57,11 @@ public partial class MainWindow : Window
     private NotchState _state = NotchState.Hidden;
     private int _tickCount;
 
-    public MainWindow()
+    private readonly bool _demo;
+
+    public MainWindow(bool demo = false)
     {
+        _demo = demo;
         InitializeComponent();
         Resources["Accent"] = _accent;
 
@@ -88,6 +91,7 @@ public partial class MainWindow : Window
     private async void OnLoaded(object sender, RoutedEventArgs e)
     {
         PositionWindow();
+        if (_demo) { _tick.Start(); return; }
         SystemParameters.StaticPropertyChanged += (_, args) =>
         {
             if (args.PropertyName == nameof(SystemParameters.WorkArea)) PositionWindow();
@@ -153,8 +157,8 @@ public partial class MainWindow : Window
     {
         _tickCount++;
         // O Spotify nem sempre avisa mudanças na linha do tempo; reconsulta a cada ~1s.
-        if (_tickCount % 4 == 0) _ = _media.PollAsync();
-        if (_tickCount % 2 == 0)
+        if (!_demo && _tickCount % 4 == 0) _ = _media.PollAsync();
+        if (!_demo && _tickCount % 2 == 0)
         {
             bool fs = IsForegroundFullscreen();
             if (fs != _fullscreen) { _fullscreen = fs; UpdateState(); }
@@ -453,6 +457,31 @@ public partial class MainWindow : Window
     {
         if (_snap?.IsSpotify != true) return;
         try { Process.Start(new ProcessStartInfo("spotify:") { UseShellExecute = true }); } catch { }
+    }
+
+    // ------------------------------------------------------------ demonstração
+
+    internal void DemoApply(MediaSnapshot snap)
+    {
+        Apply(snap);
+        _peekTimer.Stop();
+        _peeking = false;
+    }
+
+    /// Coloca o notch num estado específico, sem mouse nem player de verdade.
+    internal void DemoState(string state)
+    {
+        _hover = state is "open" or "volume";
+        _peeking = state == "peek";
+        Settings.SlimOverride = state != "closed";
+        if (state == "idle") { _snap = null; SetBarsPlaying(false); }
+        if (!_showingVolume || state != "volume") ShowVolumeRow(false);
+        UpdateState(force: true);
+        if (state == "volume")
+        {
+            UpdateVolumeRow(0.62f, false);
+            ShowVolumeRow(true);
+        }
     }
 
     // ------------------------------------------------------------ utilidades

@@ -1,0 +1,122 @@
+using System;
+using System.IO;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+
+namespace SpotIsland;
+
+/// Modo de demonstração: `SpotIsland.exe --snapshot pasta`
+/// Mostra o notch com músicas de mentira, passa por todos os estados e salva um PNG de cada um.
+/// Serve para testar o visual numa máquina sem Spotify (como a do GitHub Actions).
+public static class Snapshots
+{
+    public static async Task RunAsync(Application app, string dir)
+    {
+        try
+        {
+            Directory.CreateDirectory(dir);
+            var w = new MainWindow(demo: true);
+            w.Show();
+            await Task.Delay(600);
+
+            w.DemoApply(Song("Nome da Música", "Nome do Artista",
+                Color.FromRgb(0xFF, 0x7A, 0x3D), Color.FromRgb(0xD6, 0x24, 0x6E), Color.FromRgb(0x5B, 0x1A, 0xA8)));
+
+            foreach (var state in new[] { "slim", "closed", "peek", "open", "volume" })
+            {
+                w.DemoState(state);
+                await Task.Delay(1400);
+                Save(w, Path.Combine(dir, $"{state}.png"));
+            }
+
+            // Quadros da animação de abertura (fino → aberto).
+            w.DemoState("slim");
+            await Task.Delay(1200);
+            w.DemoState("open");
+            for (int f = 0; f < 18; f++)
+            {
+                Save(w, Path.Combine(dir, $"anim-{f:00}.png"));
+                await Task.Delay(40);
+            }
+
+            // Capa azul: confere se a cor de destaque continua legível sobre o preto.
+            w.DemoApply(Song("Uma Música com um Nome Bem Comprido Para Testar o Corte", "Artista Azul",
+                Color.FromRgb(0x10, 0x20, 0x90), Color.FromRgb(0x20, 0x30, 0xC0), Color.FromRgb(0x05, 0x08, 0x40)));
+            w.DemoState("peek");
+            await Task.Delay(1400);
+            Save(w, Path.Combine(dir, "peek-azul.png"));
+            w.DemoState("open");
+            await Task.Delay(1400);
+            Save(w, Path.Combine(dir, "open-azul.png"));
+
+            w.DemoState("idle");
+            await Task.Delay(1400);
+            Save(w, Path.Combine(dir, "idle.png"));
+
+            File.WriteAllText(Path.Combine(dir, "ok.txt"), "ok");
+            app.Shutdown(0);
+        }
+        catch (Exception ex)
+        {
+            File.WriteAllText(Path.Combine(dir, "erro.txt"), ex.ToString());
+            app.Shutdown(1);
+        }
+    }
+
+    private static MediaSnapshot Song(string title, string artist, Color a, Color b, Color c) =>
+        new(title, artist, Cover(a, b, c), true,
+            TimeSpan.FromSeconds(84), TimeSpan.FromSeconds(202), DateTimeOffset.Now, true, true);
+
+    /// Gera uma "capa de álbum" em degradê, em PNG.
+    private static byte[] Cover(Color a, Color b, Color c)
+    {
+        var dv = new DrawingVisual();
+        using (var dc = dv.RenderOpen())
+        {
+            var brush = new LinearGradientBrush(new GradientStopCollection
+            {
+                new GradientStop(a, 0), new GradientStop(b, 0.55), new GradientStop(c, 1)
+            }, new Point(0, 0), new Point(1, 1));
+            dc.DrawRectangle(brush, null, new Rect(0, 0, 300, 300));
+        }
+        var bmp = new RenderTargetBitmap(300, 300, 96, 96, PixelFormats.Pbgra32);
+        bmp.Render(dv);
+        var enc = new PngBitmapEncoder();
+        enc.Frames.Add(BitmapFrame.Create(bmp));
+        using var ms = new MemoryStream();
+        enc.Save(ms);
+        return ms.ToArray();
+    }
+
+    /// Desenha o notch por cima de um "papel de parede" com uma barra de abas de navegador
+    /// maximizado, para ver o que ele cobre.
+    private static void Save(Window w, string path)
+    {
+        const double scale = 2;
+        int pw = (int)(w.ActualWidth * scale), ph = (int)(w.ActualHeight * scale);
+
+        var notch = new RenderTargetBitmap(pw, ph, 96 * scale, 96 * scale, PixelFormats.Pbgra32);
+        notch.Render(w);
+
+        var dv = new DrawingVisual();
+        using (var dc = dv.RenderOpen())
+        {
+            var size = new Rect(0, 0, w.ActualWidth, w.ActualHeight);
+            dc.DrawRectangle(new LinearGradientBrush(Color.FromRgb(0x3B, 0x6F, 0xD8), Color.FromRgb(0x0B, 0x1D, 0x45), 90), null, size);
+            // Barra de abas de um navegador maximizado.
+            dc.DrawRectangle(new SolidColorBrush(Color.FromRgb(0xDF, 0xE1, 0xE5)), null, new Rect(0, 0, w.ActualWidth, 34));
+            for (int t = 0; t < 4; t++)
+                dc.DrawRoundedRectangle(new SolidColorBrush(t == 1 ? Colors.White : Color.FromRgb(0xEC, 0xED, 0xEF)), null,
+                    new Rect(8 + t * 128, 6, 120, 28), 8, 8);
+            dc.DrawImage(notch, size);
+        }
+        var final = new RenderTargetBitmap(pw, ph, 96 * scale, 96 * scale, PixelFormats.Pbgra32);
+        final.Render(dv);
+        var enc = new PngBitmapEncoder();
+        enc.Frames.Add(BitmapFrame.Create(final));
+        using var fs = File.Create(path);
+        enc.Save(fs);
+    }
+}

@@ -1,0 +1,51 @@
+name: Teste visual
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Compilar
+        run: dotnet build SpotIsland.csproj -c Release -o build
+
+      - name: Prints de cada estado (modo demonstração)
+        shell: pwsh
+        run: |
+          $p = Start-Process build\SpotIsland.exe -ArgumentList '--snapshot', "$PWD\shots" -PassThru
+          if (-not $p.WaitForExit(120000)) { $p.Kill(); throw 'O modo demonstração travou' }
+          if (-not (Test-Path shots\ok.txt)) {
+            Get-Content shots\erro.txt -ErrorAction SilentlyContinue
+            throw "O modo demonstração falhou (código $($p.ExitCode))"
+          }
+          Get-ChildItem shots
+
+      - name: Abre o app de verdade e confere se ele continua rodando
+        shell: pwsh
+        run: |
+          $p = Start-Process build\SpotIsland.exe -PassThru
+          Start-Sleep -Seconds 12
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $img = New-Object System.Drawing.Bitmap $b.Width, 120
+          $g = [System.Drawing.Graphics]::FromImage($img)
+          $g.CopyFromScreen($b.X, $b.Y, 0, 0, $img.Size)
+          $img.Save("$PWD\shots\tela-real.png")
+          if ($p.HasExited) { throw "O app fechou sozinho (código $($p.ExitCode))" }
+          Stop-Process -Id $p.Id
+          "App rodou 12 s sem fechar. Tela: $($b.Width)x$($b.Height)"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: prints
+          path: shots/

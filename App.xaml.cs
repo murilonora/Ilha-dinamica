@@ -15,6 +15,15 @@ public partial class App : Application
 
     protected override void OnStartup(StartupEventArgs e)
     {
+        int i = Array.IndexOf(e.Args, "--snapshot");
+        if (i >= 0)
+        {
+            base.OnStartup(e);
+            var dir = i + 1 < e.Args.Length ? e.Args[i + 1] : "snapshots";
+            _ = Snapshots.RunAsync(this, dir);
+            return;
+        }
+
         _mutex = new Mutex(true, "SpotIsland.SingleInstance", out bool isNew);
         if (!isNew) { Shutdown(); return; }
 

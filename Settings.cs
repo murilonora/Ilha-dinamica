@@ -13,7 +13,10 @@ public static class Settings
     public static bool HideWhenIdle { get => Get("HideWhenIdle", false); set => Set("HideWhenIdle", value); }
 
     /// Fechado, o notch vira uma faixa fina para não cobrir as abas das janelas maximizadas (padrão: sim).
-    public static bool SlimWhenClosed { get => Get("SlimWhenClosed", true); set => Set("SlimWhenClosed", value); }
+    public static bool SlimWhenClosed { get => SlimOverride ?? Get("SlimWhenClosed", true); set => Set("SlimWhenClosed", value); }
+
+    /// Usado só pelo modo de demonstração (--snapshot).
+    public static bool? SlimOverride { get; set; }
 
     /// Mostra só o Spotify; desligado, também mostra outros players (padrão: não).
     public static bool OnlySpotify { get => Get("OnlySpotify", false); set => Set("OnlySpotify", value); }
