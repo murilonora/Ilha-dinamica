@@ -92,6 +92,44 @@
                 <TextBlock x:Name="PeekArtist" Style="{StaticResource Subtitle}" FontSize="12"/>
             </StackPanel>
 
+            <!-- Cartão do fone/caixa Bluetooth que acabou de conectar -->
+            <Grid x:Name="DeviceCard" Width="312" Height="72" HorizontalAlignment="Left" VerticalAlignment="Top"
+                  Margin="14,0,0,0" Opacity="0" Visibility="Collapsed" IsHitTestVisible="False">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <Viewbox Width="36" Height="36" VerticalAlignment="Center">
+                    <Grid Width="24" Height="24">
+                        <Canvas x:Name="HeadphoneIcon">
+                            <Path Stroke="White" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                  Data="M4,15 V12 A8,8 0 0 1 20,12 V15"/>
+                            <Rectangle Canvas.Left="3" Canvas.Top="13.5" Width="4.5" Height="7.5" RadiusX="2" RadiusY="2" Fill="White"/>
+                            <Rectangle Canvas.Left="16.5" Canvas.Top="13.5" Width="4.5" Height="7.5" RadiusX="2" RadiusY="2" Fill="White"/>
+                        </Canvas>
+                        <Canvas x:Name="SpeakerIcon" Visibility="Collapsed">
+                            <Rectangle Canvas.Left="5" Canvas.Top="2" Width="14" Height="20" RadiusX="3.5" RadiusY="3.5"
+                                       Stroke="White" StrokeThickness="1.8"/>
+                            <Ellipse Canvas.Left="8.5" Canvas.Top="10" Width="7" Height="7" Stroke="White" StrokeThickness="1.8"/>
+                            <Ellipse Canvas.Left="11" Canvas.Top="5.2" Width="2" Height="2" Fill="White"/>
+                        </Canvas>
+                    </Grid>
+                </Viewbox>
+                <StackPanel Grid.Column="1" Margin="14,0,10,0" VerticalAlignment="Center">
+                    <TextBlock x:Name="DeviceName" Style="{StaticResource Title}" FontSize="14.5"/>
+                    <TextBlock Text="Conectado" FontSize="12.5" FontWeight="SemiBold" Foreground="#FF30D158" Margin="0,1,0,0"/>
+                </StackPanel>
+                <Grid x:Name="BatteryRing" Grid.Column="2" Width="46" Height="46" VerticalAlignment="Center" Margin="0,0,4,0"
+                      Visibility="Collapsed" AutomationProperties.Name="Bateria">
+                    <Ellipse Stroke="#FF3A3A3C" StrokeThickness="4"/>
+                    <Path x:Name="BatteryArc" Stroke="#FF30D158" StrokeThickness="4"
+                          StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                    <TextBlock x:Name="BatteryText" Foreground="White" FontSize="12" FontWeight="Bold"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular"/>
+                </Grid>
+            </Grid>
+
             <!-- Conteúdo extra do estado expandido -->
             <Grid x:Name="Expanded" Width="368" HorizontalAlignment="Left" VerticalAlignment="Top"
                   Margin="16,16,0,0" Opacity="0" Visibility="Collapsed">

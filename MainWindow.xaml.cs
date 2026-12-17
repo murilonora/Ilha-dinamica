@@ -20,7 +20,7 @@ namespace SpotIsland;
 
 public partial class MainWindow : Window
 {
-    private enum NotchState { Hidden, Idle, Slim, Closed, Peek, Open }
+    private enum NotchState { Hidden, Idle, Slim, Closed, Peek, Device, Open }
 
     // Largura das "orelhas" (curvas invertidas) de cada lado do notch.
     private const double Ear = 10;
@@ -33,6 +33,7 @@ public partial class MainWindow : Window
         NotchState.Slim => new Size(220, 6),
         NotchState.Closed => new Size(260, 32),
         NotchState.Peek => new Size(360, 72),
+        NotchState.Device => new Size(360, 72),
         _ => new Size(420, 172),
     };
 
@@ -41,6 +42,18 @@ public partial class MainWindow : Window
     private static readonly Color SpotifyGreen = Color.FromRgb(0x1E, 0xD7, 0x60);
 
     private readonly MediaService _media = new();
+    private readonly BluetoothAudioWatcher _bluetooth = new();
+    private readonly DispatcherTimer _deviceTimer = new() { Interval = TimeSpan.FromSeconds(4) };
+    private string? _deviceId;
+    private bool _showingDevice, _standBy;
+    private Color _accentTarget = Color.FromRgb(0x1E, 0xD7, 0x60);
+    private ImageSource? _art;
+
+    /// O que está tocando agora, a capa e a cor de destaque (usados pelo relógio de mesa).
+    public MediaSnapshot? CurrentSnapshot => _snap;
+    public ImageSource? CurrentArt => _hasArt ? _art : null;
+    public Color CurrentAccent => _accentTarget;
+    public event Action? NowPlayingChanged;
     private readonly SolidColorBrush _accent = new(SpotifyGreen);
     private readonly DispatcherTimer _tick = new() { Interval = TimeSpan.FromMilliseconds(250) };
     private readonly DispatcherTimer _leaveTimer = new() { Interval = TimeSpan.FromMilliseconds(350) };
@@ -79,6 +92,9 @@ public partial class MainWindow : Window
             if (Island.IsMouseOver) { _hover = true; UpdateState(); }
         };
         _volumeTimer.Tick += (_, _) => { _volumeTimer.Stop(); ShowVolumeRow(false); };
+        _deviceTimer.Tick += (_, _) => { _deviceTimer.Stop(); _showingDevice = false; UpdateState(); };
+        _bluetooth.Connected += d => Dispatcher.InvokeAsync(() => ShowDevice(d));
+        _bluetooth.BatteryRead += (id, level) => Dispatcher.InvokeAsync(() => { if (id == _deviceId) SetBattery(level); });
         Settings.Changed += () => Dispatcher.Invoke(() =>
         {
             _ = _media.PollAsync();
@@ -102,6 +118,7 @@ public partial class MainWindow : Window
         MakeToolWindow();
 
         _media.Changed += snap => Dispatcher.InvokeAsync(() => Apply(snap));
+        _bluetooth.Start();
         try { await _media.InitAsync(); }
         catch (Exception ex) { MessageBox.Show("Não consegui acessar os controles de mídia do Windows:\n" + ex.Message, "SpotIsland"); }
         UpdateState();
@@ -120,7 +137,7 @@ public partial class MainWindow : Window
     private void Apply(MediaSnapshot? snap)
     {
         _snap = snap;
-        if (snap == null) { SetBarsPlaying(false); UpdateState(); return; }
+        if (snap == null) { SetBarsPlaying(false); UpdateState(); NowPlayingChanged?.Invoke(); return; }
 
         string key = snap.Title + "\u0001" + snap.Artist;
         if (key != _trackKey)
@@ -139,8 +156,8 @@ public partial class MainWindow : Window
             if (art != null)
             {
                 _hasArt = true;
-                ArtBrush.ImageSource = art;
-                AnimateAccent(ColorExtractor.Accent(art) ?? SpotifyGreen);
+                ArtBrush.ImageSource = _art = art;
+                AnimateAccent(_accentTarget = ColorExtractor.Accent(art) ?? SpotifyGreen);
                 if (!ReducedMotion) Pop(Art);
             }
         }
@@ -151,6 +168,7 @@ public partial class MainWindow : Window
         SetBarsPlaying(snap.IsPlaying);
         UpdateProgress();
         UpdateState();
+        NowPlayingChanged?.Invoke();
     }
 
     private void OnTick()
@@ -160,7 +178,7 @@ public partial class MainWindow : Window
         if (!_demo && _tickCount % 4 == 0) _ = _media.PollAsync();
         if (!_demo && _tickCount % 2 == 0)
         {
-            bool fs = IsForegroundFullscreen();
+            bool fs = NativeHelpers.IsForegroundFullscreen(new WindowInteropHelper(this).Handle);
             if (fs != _fullscreen) { _fullscreen = fs; UpdateState(); }
         }
         if (_state is NotchState.Open or NotchState.Slim) UpdateProgress();
@@ -188,7 +206,8 @@ public partial class MainWindow : Window
 
     private NotchState ComputeState()
     {
-        if (_fullscreen) return NotchState.Hidden;
+        if (_fullscreen || _standBy) return NotchState.Hidden;
+        if (_showingDevice && !_hover) return NotchState.Device;
         if (_snap == null) return Settings.HideWhenIdle ? NotchState.Hidden : NotchState.Idle;
         if (_hover) return NotchState.Open;
         if (_peeking) return NotchState.Peek;
@@ -264,6 +283,7 @@ public partial class MainWindow : Window
         if (next != NotchState.Open && _showingVolume) { _volumeTimer.Stop(); ShowVolumeRow(false); }
 
         ShowContent(Peek, next == NotchState.Peek);
+        ShowContent(DeviceCard, next == NotchState.Device);
         ShowContent(Expanded, next == NotchState.Open);
     }
 
@@ -284,7 +304,8 @@ public partial class MainWindow : Window
             var fade = new DoubleAnimation(0, TimeSpan.FromMilliseconds(100));
             fade.Completed += (_, _) =>
             {
-                bool stillHidden = (el == Peek && _state != NotchState.Peek) || (el == Expanded && _state != NotchState.Open);
+                bool stillHidden = (el == Peek && _state != NotchState.Peek) || (el == Expanded && _state != NotchState.Open)
+                    || (el == DeviceCard && _state != NotchState.Device);
                 if (stillHidden) el.Visibility = Visibility.Collapsed;
             };
             el.BeginAnimation(OpacityProperty, fade);
@@ -474,7 +495,65 @@ public partial class MainWindow : Window
         try { Process.Start(new ProcessStartInfo("spotify:") { UseShellExecute = true }); } catch { }
     }
 
+    // ------------------------------------------------------------ fone Bluetooth
+
+    private void ShowDevice(AudioDevice d)
+    {
+        if (!Settings.DeviceCardEnabled) return;
+        _deviceId = d.Id;
+        DeviceName.Text = d.Name;
+        HeadphoneIcon.Visibility = d.IsSpeaker ? Visibility.Collapsed : Visibility.Visible;
+        SpeakerIcon.Visibility = d.IsSpeaker ? Visibility.Visible : Visibility.Collapsed;
+        BatteryRing.Visibility = Visibility.Collapsed;
+        _showingDevice = true;
+        _deviceTimer.Stop();
+        _deviceTimer.Start();
+        UpdateState();
+    }
+
+    private void SetBattery(int level)
+    {
+        BatteryText.Text = $"{level}%";
+        var color = level <= 20 ? Color.FromRgb(0xFF, 0x45, 0x3A) : Color.FromRgb(0x30, 0xD1, 0x58);
+        BatteryArc.Stroke = new SolidColorBrush(color);
+        BatteryArc.Data = Ring(23, 23, 21, level / 100.0);
+        BatteryRing.Visibility = Visibility.Visible;
+        if (_showingDevice) { _deviceTimer.Stop(); _deviceTimer.Start(); } // dá tempo de ler a bateria
+    }
+
+    /// Arco de anel começando no topo, no sentido horário.
+    private static Geometry Ring(double cx, double cy, double r, double frac)
+    {
+        frac = Math.Clamp(frac, 0, 1);
+        if (frac >= 0.999) return new EllipseGeometry(new Point(cx, cy), r, r);
+        double a = frac * 2 * Math.PI;
+        var start = new Point(cx, cy - r);
+        var end = new Point(cx + r * Math.Sin(a), cy - r * Math.Cos(a));
+        var fig = new PathFigure { StartPoint = start, IsClosed = false };
+        fig.Segments.Add(new ArcSegment(end, new Size(r, r), 0, frac > 0.5, SweepDirection.Clockwise, true));
+        var g = new PathGeometry();
+        g.Figures.Add(fig);
+        return g;
+    }
+
+    // ------------------------------------------------------------ relógio de mesa
+
+    /// Some enquanto o relógio de mesa está na tela.
+    public void SetStandBy(bool on)
+    {
+        _standBy = on;
+        UpdateState();
+    }
+
     // ------------------------------------------------------------ demonstração
+
+    internal void DemoDevice(string name, int? battery, bool speaker = false)
+    {
+        ShowDevice(new AudioDevice("demo", name, speaker));
+        _deviceTimer.Stop();
+        if (battery != null) SetBattery(battery.Value);
+        _deviceTimer.Stop();
+    }
 
     internal void DemoApply(MediaSnapshot snap)
     {
@@ -488,6 +567,7 @@ public partial class MainWindow : Window
     {
         _hover = state is "open" or "volume";
         _peeking = state == "peek";
+        _showingDevice = state == "device";
         Settings.SlimOverride = state != "closed";
         if (state == "idle") { _snap = null; SetBarsPlaying(false); }
         if (!_showingVolume || state != "volume") ShowVolumeRow(false);
@@ -517,32 +597,8 @@ public partial class MainWindow : Window
         catch { return null; }
     }
 
-    [StructLayout(LayoutKind.Sequential)] private struct RECT { public int Left, Top, Right, Bottom; }
-    [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
-    [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr hWnd, out RECT rect);
-    [DllImport("user32.dll")] private static extern IntPtr MonitorFromWindow(IntPtr hWnd, uint flags);
-    [DllImport("user32.dll")] private static extern IntPtr MonitorFromPoint(POINT pt, uint flags);
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetClassName(IntPtr hWnd, StringBuilder name, int max);
-    [DllImport("user32.dll")] private static extern IntPtr GetShellWindow();
-    [StructLayout(LayoutKind.Sequential)] private struct POINT { public int X, Y; }
-    [DllImport("user32.dll")] private static extern int GetSystemMetrics(int index);
     [DllImport("user32.dll")] private static extern int GetWindowLong(IntPtr hWnd, int nIndex);
     [DllImport("user32.dll")] private static extern int SetWindowLong(IntPtr hWnd, int nIndex, int value);
-
-    /// Esconde o notch quando um jogo/vídeo em tela cheia está em foco no monitor principal.
-    private bool IsForegroundFullscreen()
-    {
-        var fg = GetForegroundWindow();
-        if (fg == IntPtr.Zero || fg == GetShellWindow() || fg == new WindowInteropHelper(this).Handle) return false;
-        var sb = new StringBuilder(64);
-        GetClassName(fg, sb, sb.Capacity);
-        var cls = sb.ToString();
-        if (cls is "Progman" or "WorkerW" or "Shell_TrayWnd") return false;
-        if (MonitorFromWindow(fg, 1) != MonitorFromPoint(new POINT(), 1)) return false;
-        if (!GetWindowRect(fg, out var r)) return false;
-        int sw = GetSystemMetrics(0), sh = GetSystemMetrics(1);
-        return r.Left <= 0 && r.Top <= 0 && r.Right >= sw && r.Bottom >= sh;
-    }
 
     /// Esconde do Alt+Tab e impede que clicar no notch roube o foco da janela atual.
     private void MakeToolWindow()

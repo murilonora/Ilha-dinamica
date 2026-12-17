@@ -12,6 +12,10 @@ public partial class App : Application
     private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
     private Mutex? _mutex;
     private WinForms.NotifyIcon? _tray;
+    private MainWindow? _notch;
+    private StandByWindow? _standBy;
+    private readonly System.Windows.Threading.DispatcherTimer _idleTimer = new() { Interval = TimeSpan.FromSeconds(5) };
+    private static readonly TimeSpan StandByAfter = TimeSpan.FromMinutes(5);
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -30,8 +34,15 @@ public partial class App : Application
         base.OnStartup(e);
 
         var window = new MainWindow();
-        MainWindow = window;
+        MainWindow = _notch = window;
         window.Show();
+
+        _idleTimer.Tick += (_, _) =>
+        {
+            if (_standBy != null || !Settings.StandByEnabled) return;
+            if (NativeHelpers.IdleTime() >= StandByAfter && !NativeHelpers.IsForegroundFullscreen()) ShowStandBy();
+        };
+        _idleTimer.Start();
 
         var autostart = new WinForms.ToolStripMenuItem("Iniciar com o Windows")
         {
@@ -43,11 +54,17 @@ public partial class App : Application
         var slim = Toggle("Notch fino quando fechado", Settings.SlimWhenClosed, v => Settings.SlimWhenClosed = v);
         var onlySpotify = Toggle("Mostrar só o Spotify", Settings.OnlySpotify, v => Settings.OnlySpotify = v);
         var hideIdle = Toggle("Esconder quando nada estiver tocando", Settings.HideWhenIdle, v => Settings.HideWhenIdle = v);
+        var standBy = Toggle("Relógio de mesa após 5 min parado", Settings.StandByEnabled, v => Settings.StandByEnabled = v);
+        var deviceCard = Toggle("Avisar quando um fone Bluetooth conectar", Settings.DeviceCardEnabled, v => Settings.DeviceCardEnabled = v);
 
         var menu = new WinForms.ContextMenuStrip();
         menu.Items.Add(slim);
         menu.Items.Add(onlySpotify);
         menu.Items.Add(hideIdle);
+        menu.Items.Add(new WinForms.ToolStripSeparator());
+        menu.Items.Add(standBy);
+        menu.Items.Add("Mostrar relógio agora", null, (_, _) => ShowStandBy());
+        menu.Items.Add(deviceCard);
         menu.Items.Add(new WinForms.ToolStripSeparator());
         menu.Items.Add(autostart);
         menu.Items.Add(new WinForms.ToolStripSeparator());
@@ -64,6 +81,15 @@ public partial class App : Application
             Visible = true,
             ContextMenuStrip = menu
         };
+    }
+
+    private void ShowStandBy()
+    {
+        if (_standBy != null || _notch == null) return;
+        _standBy = new StandByWindow(_notch);
+        _standBy.Closed += (_, _) => { _standBy = null; _notch.SetStandBy(false); };
+        _notch.SetStandBy(true);
+        _standBy.Show();
     }
 
     protected override void OnExit(ExitEventArgs e)

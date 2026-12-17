@@ -21,6 +21,12 @@ public static class Settings
     /// Mostra só o Spotify; desligado, também mostra outros players (padrão: não).
     public static bool OnlySpotify { get => Get("OnlySpotify", false); set => Set("OnlySpotify", value); }
 
+    /// Relógio de mesa depois de 5 minutos sem mexer no PC (padrão: sim).
+    public static bool StandByEnabled { get => Get("StandByEnabled", true); set => Set("StandByEnabled", value); }
+
+    /// Cartão no notch quando um fone ou caixa de som Bluetooth conecta (padrão: sim).
+    public static bool DeviceCardEnabled { get => Get("DeviceCardEnabled", true); set => Set("DeviceCardEnabled", value); }
+
     private static bool Get(string name, bool fallback)
     {
         using var k = Registry.CurrentUser.OpenSubKey(Key);

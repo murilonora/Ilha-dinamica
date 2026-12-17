@@ -68,9 +68,25 @@ public static class Snapshots
             await Task.Delay(1400);
             Save(w, Path.Combine(dir, "open-azul.png"));
 
+            // Cartão do fone Bluetooth.
+            w.DemoDevice("Fone de Ouvido", 78);
+            w.DemoState("device");
+            await Task.Delay(1400);
+            Save(w, Path.Combine(dir, "device.png"));
+            w.DemoDevice("Caixa de Som da Sala", 15, speaker: true);
+            w.DemoState("device");
+            await Task.Delay(1400);
+            Save(w, Path.Combine(dir, "device-caixa.png"));
+
+            // Relógio de mesa com a música (capa laranja) e sem música.
+            w.DemoApply(Song("Nome da Música", "Nome do Artista",
+                Color.FromRgb(0xFF, 0x7A, 0x3D), Color.FromRgb(0xD6, 0x24, 0x6E), Color.FromRgb(0x5B, 0x1A, 0xA8)));
+            await SaveStandBy(w, Path.Combine(dir, "relogio.png"));
+
             w.DemoState("idle");
             await Task.Delay(1400);
             Save(w, Path.Combine(dir, "idle.png"));
+            await SaveStandBy(w, Path.Combine(dir, "relogio-sem-musica.png"));
 
             File.WriteAllText(Path.Combine(dir, "diagnostico.txt"), log.ToString());
             File.WriteAllText(Path.Combine(dir, "ok.txt"), "ok");
@@ -81,6 +97,17 @@ public static class Snapshots
             File.WriteAllText(Path.Combine(dir, "erro.txt"), ex.ToString());
             app.Shutdown(1);
         }
+    }
+
+    private static async Task SaveStandBy(MainWindow notch, string path)
+    {
+        var sb = new StandByWindow(notch, demo: true) { Width = 1280, Height = 720, Left = 0, Top = 0 };
+        sb.Show();
+        await Task.Delay(1600);
+        var bmp = new RenderTargetBitmap(1280, 720, 96, 96, PixelFormats.Pbgra32);
+        bmp.Render(sb);
+        Write(bmp, path);
+        sb.Close();
     }
 
     private static MediaSnapshot Song(string title, string artist, Color a, Color b, Color c) =>
