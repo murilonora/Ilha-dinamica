@@ -1,15 +1,16 @@
 # SpotIsland
 
-Um notch estilo MacBook para o Windows que mostra o que está tocando no Spotify.
+Um notch estilo MacBook para o Windows que mostra a música que está tocando.
 
-- **Fechado:** faixa preta fina no topo da tela, com a capa do álbum e um equalizador animado.
+- **Fechado:** uma faixa preta fina no topo da tela, com uma linha na cor da capa que mostra o progresso da música. Fina para não cobrir as abas do navegador.
 - **Mouse em cima:** abre com animação de mola e mostra capa, música, artista, barra de progresso (clique para pular) e os controles.
+- **Rodinha do mouse** com ele aberto: muda o volume do Windows.
 - **Troca de música:** abre sozinho por ~3 s mostrando a nova faixa.
 - A cor de destaque vem da capa do álbum.
 - Some sozinho quando um jogo ou vídeo está em tela cheia.
 - Clique na capa para abrir o Spotify.
 
-Funciona com o app de desktop do Spotify e lê a música pelos controles de mídia do próprio Windows, então não precisa de login nem de chave de API.
+Funciona com o Spotify e com outros players que aparecem nos controles de mídia do Windows (YouTube no navegador, por exemplo). O Spotify tem prioridade. Não precisa de login nem de chave de API.
 
 ![Proposta visual](docs/notch-mockup.png)
 
@@ -21,11 +22,28 @@ Funciona com o app de desktop do Spotify e lê a música pelos controles de míd
 
 O app não aparece na barra de tarefas: as opções ficam no ícone da bandeja (perto do relógio):
 
+- **Notch fino quando fechado** (ligado por padrão; desligado, fica uma pílula maior com capa e equalizador)
+- **Mostrar só o Spotify**
 - **Esconder quando nada estiver tocando**
 - **Iniciar com o Windows**
 - **Sair**
 
 Requer Windows 10 (versão 2004) ou Windows 11.
+
+## Lista de testes
+
+Ainda não foi testado em um Windows de verdade. Vale conferir:
+
+- [ ] Com o Spotify tocando, aparece a faixa fina no topo, centralizada.
+- [ ] Passar o mouse abre o notch; tirar o mouse fecha.
+- [ ] Anterior, tocar/pausar e próxima funcionam.
+- [ ] Clicar na barra de progresso pula a música.
+- [ ] Rodinha do mouse com ele aberto muda o volume.
+- [ ] Trocar de música faz o notch abrir sozinho por uns segundos.
+- [ ] Com zoom de tela em 125% ou 150% (Configurações › Sistema › Tela), ele continua centralizado e nítido.
+- [ ] Com o navegador maximizado, a faixa fina não atrapalha clicar nas abas.
+- [ ] Um vídeo em tela cheia esconde o notch.
+- [ ] Com o Spotify fechado e um vídeo do YouTube tocando, ele mostra o vídeo.
 
 ## Compilar
 

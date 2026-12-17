@@ -72,7 +72,7 @@
 
     <Grid x:Name="Island" HorizontalAlignment="Center" VerticalAlignment="Top"
           Width="160" Height="0" SizeChanged="Island_SizeChanged"
-          MouseEnter="Island_MouseEnter" MouseLeave="Island_MouseLeave">
+          MouseEnter="Island_MouseEnter" MouseLeave="Island_MouseLeave" MouseWheel="Island_MouseWheel">
 
         <!-- Formato do notch: reto em cima, arredondado embaixo, curvas invertidas nas pontas -->
         <Path x:Name="Shape" Fill="Black">
@@ -108,6 +108,7 @@
                 </StackPanel>
 
                 <Grid Grid.Row="1" Margin="0,14,0,0">
+                <Grid x:Name="ProgressRow">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="40"/>
                         <ColumnDefinition Width="*"/>
@@ -123,6 +124,29 @@
                     </Grid>
                     <TextBlock x:Name="RemainingText" Grid.Column="2" Style="{StaticResource Time}"
                                HorizontalAlignment="Right" Text="-0:00"/>
+                </Grid>
+
+                <!-- Aparece no lugar do progresso enquanto a rodinha do mouse muda o volume -->
+                <Grid x:Name="VolumeRow" Opacity="0" Visibility="Collapsed" IsHitTestVisible="False"
+                      AutomationProperties.Name="Volume">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="40"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="40"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid Width="16" Height="14" HorizontalAlignment="Left" VerticalAlignment="Center">
+                        <Path Fill="White" Stretch="None" Data="M0,5 H3.5 L8,1 V13 L3.5,9 H0 Z"/>
+                        <Path x:Name="VolumeWaves" Stroke="White" StrokeThickness="1.6" StrokeStartLineCap="Round"
+                              StrokeEndLineCap="Round" Data="M10.5,4.5 A3.5,3.5 0 0 1 10.5,9.5 M12.8,2.3 A6.5,6.5 0 0 1 12.8,11.7"/>
+                    </Grid>
+                    <Grid Grid.Column="1" Height="16">
+                        <Border Height="6" CornerRadius="3" Background="#33FFFFFF" VerticalAlignment="Center"/>
+                        <Border x:Name="VolumeFill" Height="6" CornerRadius="3" Background="White"
+                                HorizontalAlignment="Left" VerticalAlignment="Center" Width="0"/>
+                    </Grid>
+                    <TextBlock x:Name="VolumeText" Grid.Column="2" Style="{StaticResource Time}"
+                               HorizontalAlignment="Right" Text="0"/>
+                </Grid>
                 </Grid>
 
                 <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,4,0,0">
@@ -141,6 +165,11 @@
                     </Button>
                 </StackPanel>
             </Grid>
+
+            <!-- Notch fino: uma linha na cor da capa que mostra o progresso da música -->
+            <Border x:Name="SlimLine" HorizontalAlignment="Left" VerticalAlignment="Bottom" Height="2"
+                    Margin="8,0,0,1" CornerRadius="1" Width="0" Opacity="0" IsHitTestVisible="False"
+                    Background="{DynamicResource Accent}"/>
 
             <!-- Capa compartilhada: muda de tamanho e posição entre os estados -->
             <Border x:Name="Art" HorizontalAlignment="Left" VerticalAlignment="Top"

@@ -31,15 +31,15 @@ public partial class App : Application
         };
         autostart.CheckedChanged += (_, _) => SetAutostart(autostart.Checked);
 
-        var hideIdle = new WinForms.ToolStripMenuItem("Esconder quando nada estiver tocando")
-        {
-            CheckOnClick = true,
-            Checked = Settings.HideWhenIdle
-        };
-        hideIdle.CheckedChanged += (_, _) => Settings.HideWhenIdle = hideIdle.Checked;
+        var slim = Toggle("Notch fino quando fechado", Settings.SlimWhenClosed, v => Settings.SlimWhenClosed = v);
+        var onlySpotify = Toggle("Mostrar só o Spotify", Settings.OnlySpotify, v => Settings.OnlySpotify = v);
+        var hideIdle = Toggle("Esconder quando nada estiver tocando", Settings.HideWhenIdle, v => Settings.HideWhenIdle = v);
 
         var menu = new WinForms.ContextMenuStrip();
+        menu.Items.Add(slim);
+        menu.Items.Add(onlySpotify);
         menu.Items.Add(hideIdle);
+        menu.Items.Add(new WinForms.ToolStripSeparator());
         menu.Items.Add(autostart);
         menu.Items.Add(new WinForms.ToolStripSeparator());
         menu.Items.Add("Sair", null, (_, _) => Shutdown());
@@ -62,6 +62,13 @@ public partial class App : Application
         if (_tray != null) { _tray.Visible = false; _tray.Dispose(); }
         _mutex?.Dispose();
         base.OnExit(e);
+    }
+
+    private static WinForms.ToolStripMenuItem Toggle(string text, bool value, Action<bool> set)
+    {
+        var item = new WinForms.ToolStripMenuItem(text) { CheckOnClick = true, Checked = value };
+        item.CheckedChanged += (_, _) => set(item.Checked);
+        return item;
     }
 
     private static bool IsAutostartEnabled()

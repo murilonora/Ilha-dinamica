@@ -9,9 +9,24 @@ public static class Settings
     private const string Key = @"Software\SpotIsland";
     public static event Action? Changed;
 
-    public static bool HideWhenIdle
+    /// Some quando nada está tocando (padrão: não).
+    public static bool HideWhenIdle { get => Get("HideWhenIdle", false); set => Set("HideWhenIdle", value); }
+
+    /// Fechado, o notch vira uma faixa fina para não cobrir as abas das janelas maximizadas (padrão: sim).
+    public static bool SlimWhenClosed { get => Get("SlimWhenClosed", true); set => Set("SlimWhenClosed", value); }
+
+    /// Mostra só o Spotify; desligado, também mostra outros players (padrão: não).
+    public static bool OnlySpotify { get => Get("OnlySpotify", false); set => Set("OnlySpotify", value); }
+
+    private static bool Get(string name, bool fallback)
     {
-        get { using var k = Registry.CurrentUser.OpenSubKey(Key); return (k?.GetValue("HideWhenIdle") as int?) == 1; }
-        set { using var k = Registry.CurrentUser.CreateSubKey(Key); k.SetValue("HideWhenIdle", value ? 1 : 0); Changed?.Invoke(); }
+        using var k = Registry.CurrentUser.OpenSubKey(Key);
+        return k?.GetValue(name) is int v ? v == 1 : fallback;
+    }
+
+    private static void Set(string name, bool value)
+    {
+        using (var k = Registry.CurrentUser.CreateSubKey(Key)) k.SetValue(name, value ? 1 : 0, RegistryValueKind.DWord);
+        Changed?.Invoke();
     }
 }

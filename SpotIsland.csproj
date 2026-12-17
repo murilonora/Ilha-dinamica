@@ -10,6 +10,8 @@
     <AssemblyName>SpotIsland</AssemblyName>
     <RootNamespace>SpotIsland</RootNamespace>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
-    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- Aviso só do WinForms; no WPF o DPI por monitor é configurado pelo manifesto -->
+    <NoWarn>$(NoWarn);WFAC010</NoWarn>
   </PropertyGroup>
 </Project>

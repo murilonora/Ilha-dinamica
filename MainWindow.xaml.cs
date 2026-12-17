@@ -20,19 +20,20 @@ namespace SpotIsland;
 
 public partial class MainWindow : Window
 {
-    private enum NotchState { Hidden, Idle, Closed, Peek, Open }
+    private enum NotchState { Hidden, Idle, Slim, Closed, Peek, Open }
 
     // Largura das "orelhas" (curvas invertidas) de cada lado do notch.
     private const double Ear = 10;
 
     // Tamanhos totais (incluindo as orelhas) de cada estado.
-    private static readonly Dictionary<NotchState, Size> Sizes = new()
+    private static Size SizeFor(NotchState s) => s switch
     {
-        [NotchState.Hidden] = new Size(160, 0),
-        [NotchState.Idle] = new Size(220, 28),
-        [NotchState.Closed] = new Size(260, 32),
-        [NotchState.Peek] = new Size(360, 64),
-        [NotchState.Open] = new Size(420, 172),
+        NotchState.Hidden => new Size(160, 0),
+        NotchState.Idle => Settings.SlimWhenClosed ? new Size(180, 6) : new Size(220, 28),
+        NotchState.Slim => new Size(220, 6),
+        NotchState.Closed => new Size(260, 32),
+        NotchState.Peek => new Size(360, 64),
+        _ => new Size(420, 172),
     };
 
     private static readonly Geometry PlayGeometry = Geometry.Parse("M7,4 L20,12 L7,20 Z");
@@ -44,6 +45,9 @@ public partial class MainWindow : Window
     private readonly DispatcherTimer _tick = new() { Interval = TimeSpan.FromMilliseconds(250) };
     private readonly DispatcherTimer _leaveTimer = new() { Interval = TimeSpan.FromMilliseconds(350) };
     private readonly DispatcherTimer _peekTimer = new() { Interval = TimeSpan.FromSeconds(3) };
+    private readonly DispatcherTimer _hoverIntent = new() { Interval = TimeSpan.FromMilliseconds(140) };
+    private readonly DispatcherTimer _volumeTimer = new() { Interval = TimeSpan.FromSeconds(1.4) };
+    private bool _showingVolume;
     private readonly List<ScaleTransform> _bars = new();
     private readonly Random _rng = new();
 
@@ -60,13 +64,23 @@ public partial class MainWindow : Window
 
         BuildBars(Bars, 14, 3);
 
-        Island.Width = Sizes[NotchState.Hidden].Width;
+        Island.Width = SizeFor(NotchState.Hidden).Width;
         Island.Height = 0;
 
         _leaveTimer.Tick += (_, _) => { _leaveTimer.Stop(); _hover = false; UpdateState(); };
         _peekTimer.Tick += (_, _) => { _peekTimer.Stop(); _peeking = false; UpdateState(); };
         _tick.Tick += (_, _) => OnTick();
-        Settings.Changed += () => Dispatcher.Invoke(UpdateState);
+        _hoverIntent.Tick += (_, _) =>
+        {
+            _hoverIntent.Stop();
+            if (Island.IsMouseOver) { _hover = true; UpdateState(); }
+        };
+        _volumeTimer.Tick += (_, _) => { _volumeTimer.Stop(); ShowVolumeRow(false); };
+        Settings.Changed += () => Dispatcher.Invoke(() =>
+        {
+            _ = _media.PollAsync();
+            UpdateState(force: true); // reaplica o tamanho mesmo que o estado não mude
+        });
 
         Loaded += OnLoaded;
     }
@@ -78,6 +92,9 @@ public partial class MainWindow : Window
         {
             if (args.PropertyName == nameof(SystemParameters.WorkArea)) PositionWindow();
         };
+        // Monitor trocado, resolução ou zoom de tela alterados.
+        Microsoft.Win32.SystemEvents.DisplaySettingsChanged += (_, _) => Dispatcher.InvokeAsync(PositionWindow);
+        DpiChanged += (_, _) => PositionWindow();
         MakeToolWindow();
 
         _media.Changed += snap => Dispatcher.InvokeAsync(() => Apply(snap));
@@ -125,6 +142,8 @@ public partial class MainWindow : Window
         }
 
         SetPlayIcon(snap.IsPlaying);
+        Art.Cursor = snap.IsSpotify ? Cursors.Hand : null;
+        Art.ToolTip = snap.IsSpotify ? "Abrir o Spotify" : null;
         SetBarsPlaying(snap.IsPlaying);
         UpdateProgress();
         UpdateState();
@@ -134,13 +153,13 @@ public partial class MainWindow : Window
     {
         _tickCount++;
         // O Spotify nem sempre avisa mudanças na linha do tempo; reconsulta a cada ~1s.
-        if (_tickCount % 4 == 0) _ = _media.RefreshAsync();
+        if (_tickCount % 4 == 0) _ = _media.PollAsync();
         if (_tickCount % 2 == 0)
         {
             bool fs = IsForegroundFullscreen();
             if (fs != _fullscreen) { _fullscreen = fs; UpdateState(); }
         }
-        if (_state == NotchState.Open) UpdateProgress();
+        if (_state is NotchState.Open or NotchState.Slim) UpdateProgress();
     }
 
     private void UpdateProgress()
@@ -150,6 +169,7 @@ public partial class MainWindow : Window
         var dur = _snap.Duration;
         double frac = dur.TotalSeconds > 0 ? Math.Clamp(pos.TotalSeconds / dur.TotalSeconds, 0, 1) : 0;
         TrackFill.Width = Track.ActualWidth * frac;
+        SlimLine.Width = Math.Max(0, Body.ActualWidth - 16) * frac;
         ElapsedText.Text = Format(pos);
         RemainingText.Text = "-" + Format(dur - pos);
     }
@@ -168,7 +188,7 @@ public partial class MainWindow : Window
         if (_snap == null) return Settings.HideWhenIdle ? NotchState.Hidden : NotchState.Idle;
         if (_hover) return NotchState.Open;
         if (_peeking) return NotchState.Peek;
-        return NotchState.Closed;
+        return Settings.SlimWhenClosed ? NotchState.Slim : NotchState.Closed;
     }
 
     /// Posição da capa (esquerda, topo, lado) e do equalizador (direita, topo, escala)
@@ -184,15 +204,17 @@ public partial class MainWindow : Window
     /// Windows: Configurações › Acessibilidade › Efeitos visuais › Efeitos de animação.
     private static bool ReducedMotion => !SystemParameters.ClientAreaAnimation;
 
-    private void UpdateState()
+    private void UpdateState() => UpdateState(force: false);
+
+    private void UpdateState(bool force)
     {
         var next = ComputeState();
-        if (next == _state) return;
+        if (next == _state && !force) return;
         var prev = _state;
         _state = next;
 
-        var size = Sizes[next];
-        bool growing = size.Height > Sizes[prev].Height;
+        var size = SizeFor(next);
+        bool growing = size.Height > SizeFor(prev).Height;
 
         // Abrir: mola curta, com pouco quique (passar o mouse é frequente; motion.md › Providing feedback).
         // Fechar: desaceleração suave. Com "Efeitos de animação" desligado, só transições curtas.
@@ -220,7 +242,9 @@ public partial class MainWindow : Window
         Art.BeginAnimation(OpacityProperty, new DoubleAnimation(hasMedia ? 1 : 0, fadeDur));
         Bars.BeginAnimation(OpacityProperty, new DoubleAnimation(hasMedia ? 1 : 0, fadeDur));
 
-        if (next == NotchState.Open) UpdateProgress();
+        SlimLine.BeginAnimation(OpacityProperty, new DoubleAnimation(next == NotchState.Slim ? 1 : 0, fadeDur));
+        if (next is NotchState.Open or NotchState.Slim) UpdateProgress();
+        if (next != NotchState.Open && _showingVolume) { _volumeTimer.Stop(); ShowVolumeRow(false); }
 
         ShowContent(Peek, next == NotchState.Peek);
         ShowContent(Expanded, next == NotchState.Open);
@@ -351,11 +375,52 @@ public partial class MainWindow : Window
     {
         _leaveTimer.Stop();
         if (_snap == null) return;
+        // Fino, o notch fica no caminho das abas: espera um instante para não abrir por acidente.
+        if (_state == NotchState.Slim) { _hoverIntent.Stop(); _hoverIntent.Start(); return; }
         _hover = true;
         UpdateState();
     }
 
-    private void Island_MouseLeave(object sender, MouseEventArgs e) => _leaveTimer.Start();
+    private void Island_MouseWheel(object sender, MouseWheelEventArgs e)
+    {
+        if (_state != NotchState.Open) return;
+        var level = SystemVolume.Change(e.Delta > 0 ? 0.04f : -0.04f);
+        if (level == null) return;
+        SystemVolume.Get(out bool muted);
+        UpdateVolumeRow(level.Value, muted);
+        ShowVolumeRow(true);
+        _volumeTimer.Stop();
+        _volumeTimer.Start();
+        e.Handled = true;
+    }
+
+    private void UpdateVolumeRow(float level, bool muted)
+    {
+        double track = Math.Max(0, ((FrameworkElement)VolumeFill.Parent).ActualWidth);
+        VolumeFill.Width = track * level;
+        VolumeText.Text = muted ? "Mudo" : $"{Math.Round(level * 100)}";
+        VolumeWaves.Opacity = muted || level == 0 ? 0.25 : level < 0.5 ? 0.6 : 1;
+    }
+
+    private void ShowVolumeRow(bool show)
+    {
+        if (show == _showingVolume) return;
+        _showingVolume = show;
+        var dur = TimeSpan.FromMilliseconds(140);
+        var a = show ? VolumeRow : ProgressRow;
+        var b = show ? ProgressRow : VolumeRow;
+        a.Visibility = Visibility.Visible;
+        a.BeginAnimation(OpacityProperty, new DoubleAnimation(1, dur));
+        var fade = new DoubleAnimation(0, dur);
+        fade.Completed += (_, _) => { if (b.Opacity == 0 && (b == VolumeRow) != _showingVolume) b.Visibility = Visibility.Collapsed; };
+        b.BeginAnimation(OpacityProperty, fade);
+    }
+
+    private void Island_MouseLeave(object sender, MouseEventArgs e)
+    {
+        _hoverIntent.Stop();
+        _leaveTimer.Start();
+    }
 
     private void Track_MouseEnter(object sender, MouseEventArgs e) { TrackBg.Height = TrackFill.Height = 6; }
     private void Track_MouseLeave(object sender, MouseEventArgs e) { TrackBg.Height = TrackFill.Height = 4; }
@@ -386,6 +451,7 @@ public partial class MainWindow : Window
 
     private void Art_Click(object sender, MouseButtonEventArgs e)
     {
+        if (_snap?.IsSpotify != true) return;
         try { Process.Start(new ProcessStartInfo("spotify:") { UseShellExecute = true }); } catch { }
     }
 

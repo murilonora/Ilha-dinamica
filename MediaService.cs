@@ -14,7 +14,8 @@ public sealed record MediaSnapshot(
     TimeSpan Position,
     TimeSpan Duration,
     DateTimeOffset PositionUpdatedAt,
-    bool CanSeek)
+    bool CanSeek,
+    bool IsSpotify)
 {
     public TimeSpan CurrentPosition
     {
@@ -30,7 +31,7 @@ public sealed record MediaSnapshot(
 }
 
 /// <summary>
-/// Lê o que o Spotify está tocando via Global System Media Transport Controls
+/// Lê o que está tocando (Spotify primeiro; outros players se permitido) via Global System Media Transport Controls
 /// (a mesma API que o overlay de volume do Windows usa). Não precisa de login.
 /// </summary>
 public sealed class MediaService
@@ -50,13 +51,32 @@ public sealed class MediaService
         PickSession();
     }
 
-    private void PickSession()
-    {
-        if (_manager == null) return;
-        var spotify = _manager.GetSessions()
-            .FirstOrDefault(s => s.SourceAppUserModelId.Contains("Spotify", StringComparison.OrdinalIgnoreCase));
+    private static bool IsSpotify(GlobalSystemMediaTransportControlsSession s) =>
+        s.SourceAppUserModelId.Contains("Spotify", StringComparison.OrdinalIgnoreCase);
 
-        if (!ReferenceEquals(spotify, _session))
+    private static bool IsPlaying(GlobalSystemMediaTransportControlsSession s)
+    {
+        try { return s.GetPlaybackInfo()?.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing; }
+        catch { return false; }
+    }
+
+    /// Ordem de escolha: Spotify tocando › outro player tocando › Spotify pausado › sessão atual do Windows.
+    private GlobalSystemMediaTransportControlsSession? Choose()
+    {
+        if (_manager == null) return null;
+        var sessions = _manager.GetSessions();
+        var spotify = sessions.FirstOrDefault(IsSpotify);
+        if (Settings.OnlySpotify) return spotify;
+        if (spotify != null && IsPlaying(spotify)) return spotify;
+        var playing = sessions.FirstOrDefault(IsPlaying);
+        if (playing != null) return playing;
+        return spotify ?? _manager.GetCurrentSession();
+    }
+
+    private void PickSession(bool refresh = true)
+    {
+        var chosen = Choose();
+        if (!ReferenceEquals(chosen, _session))
         {
             if (_session != null)
             {
@@ -64,15 +84,23 @@ public sealed class MediaService
                 _session.PlaybackInfoChanged -= OnPlayback;
                 _session.TimelinePropertiesChanged -= OnTimeline;
             }
-            _session = spotify;
+            _session = chosen;
             if (_session != null)
             {
                 _session.MediaPropertiesChanged += OnMedia;
                 _session.PlaybackInfoChanged += OnPlayback;
                 _session.TimelinePropertiesChanged += OnTimeline;
             }
+            refresh = true;
         }
-        _ = RefreshAsync();
+        if (refresh) _ = RefreshAsync();
+    }
+
+    /// Chamado periodicamente: troca de player se outro começou a tocar, e atualiza a linha do tempo.
+    public Task PollAsync()
+    {
+        try { PickSession(refresh: false); } catch { }
+        return RefreshAsync();
     }
 
     private void OnMedia(GlobalSystemMediaTransportControlsSession s, MediaPropertiesChangedEventArgs e) => _ = RefreshAsync();
@@ -111,7 +139,8 @@ public sealed class MediaService
                 timeline.Position,
                 duration,
                 timeline.LastUpdatedTime,
-                playback?.Controls?.IsPlaybackPositionEnabled ?? false));
+                playback?.Controls?.IsPlaybackPositionEnabled ?? false,
+                IsSpotify(session)));
         }
         catch
         {
