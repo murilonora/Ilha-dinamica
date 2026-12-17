@@ -9,6 +9,8 @@ Um notch estilo MacBook para o Windows que mostra a música que está tocando.
 - A cor de destaque vem da capa do álbum.
 - Some sozinho quando um jogo ou vídeo está em tela cheia.
 - Clique na capa para abrir o Spotify.
+- **Fone Bluetooth:** quando um fone ou caixa de som conecta, o notch mostra o nome e a bateria.
+- **Relógio de mesa:** depois de 5 minutos sem mexer no PC, a tela vira um relógio grande na cor da capa, com a música ao lado. Mexer o mouse ou apertar uma tecla fecha.
 
 Funciona com o Spotify e com outros players que aparecem nos controles de mídia do Windows (YouTube no navegador, por exemplo). O Spotify tem prioridade. Não precisa de login nem de chave de API.
 
@@ -25,6 +27,8 @@ O app não aparece na barra de tarefas: as opções ficam no ícone da bandeja (
 - **Notch fino quando fechado** (ligado por padrão; desligado, fica uma pílula maior com capa e equalizador)
 - **Mostrar só o Spotify**
 - **Esconder quando nada estiver tocando**
+- **Relógio de mesa após 5 min parado** e **Mostrar relógio agora**
+- **Avisar quando um fone Bluetooth conectar**
 - **Iniciar com o Windows**
 - **Sair**
 
@@ -44,6 +48,11 @@ Ainda não foi testado em um Windows de verdade. Vale conferir:
 - [ ] Com o navegador maximizado, a faixa fina não atrapalha clicar nas abas.
 - [ ] Um vídeo em tela cheia esconde o notch.
 - [ ] Com o Spotify fechado e um vídeo do YouTube tocando, ele mostra o vídeo.
+- [ ] Conectar um fone Bluetooth mostra o cartão com o nome (e a bateria, se o Windows informar).
+- [ ] "Mostrar relógio agora" no ícone da bandeja abre o relógio; mexer o mouse ou apertar uma tecla fecha.
+- [ ] Depois de 5 minutos parado o relógio aparece sozinho, mas não durante um vídeo em tela cheia.
+
+O GitHub também roda um teste visual a cada atualização (aba **Actions › Teste visual**): ele abre o app num Windows, tira prints de cada estado e guarda em **prints**.
 
 ## Compilar
 
