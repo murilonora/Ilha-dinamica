@@ -16,7 +16,7 @@ Funciona com o Spotify e com outros players que aparecem nos controles de mídia
 
 ## Baixar e usar
 
-1. Abra **[download/SpotIsland.exe](download/SpotIsland.exe)** e clique no botão de download (ícone ⤓ à direita, ou "View raw").
+1. Abra a página **[Releases](../../releases/latest)** e baixe o `SpotIsland.exe`. Ele é compilado automaticamente pelo GitHub a cada atualização.
 2. Dê dois cliques. Se aparecer "O Windows protegeu o computador", clique em **Mais informações → Executar assim mesmo** (o exe não é assinado).
 3. Abra o Spotify e toque uma música.
 
