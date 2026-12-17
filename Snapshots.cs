@@ -101,10 +101,12 @@ public static class Snapshots
 
     private static async Task SaveStandBy(MainWindow notch, string path)
     {
-        var sb = new StandByWindow(notch, demo: true) { Width = 1280, Height = 720, Left = 0, Top = 0 };
+        // Do tamanho da tela da máquina de teste (o Windows não deixa a janela passar da tela).
+        int w = (int)SystemParameters.PrimaryScreenWidth, h = (int)SystemParameters.PrimaryScreenHeight;
+        var sb = new StandByWindow(notch, demo: true) { Width = w, Height = h, Left = 0, Top = 0 };
         sb.Show();
         await Task.Delay(1600);
-        var bmp = new RenderTargetBitmap(1280, 720, 96, 96, PixelFormats.Pbgra32);
+        var bmp = new RenderTargetBitmap(w, h, 96, 96, PixelFormats.Pbgra32);
         bmp.Render(sb);
         Write(bmp, path);
         sb.Close();
