@@ -256,7 +256,10 @@ public partial class MainWindow : Window
 
         // Fino, a sombra borra as abas logo abaixo: some.
         Glow.BeginAnimation(DropShadowEffect.OpacityProperty, new DoubleAnimation(size.Height < 10 ? 0 : 0.35, fadeDur));
-        SlimLine.BeginAnimation(OpacityProperty, new DoubleAnimation(next == NotchState.Slim ? 1 : 0, fadeDur));
+        // Ao sair do fino a linha some na hora; ao voltar, aparece só depois que o notch encolheu.
+        SlimLine.BeginAnimation(OpacityProperty, next == NotchState.Slim
+            ? new DoubleAnimation(1, fadeDur) { BeginTime = dur }
+            : new DoubleAnimation(0, TimeSpan.FromMilliseconds(60)));
         if (next is NotchState.Open or NotchState.Slim) UpdateProgress();
         if (next != NotchState.Open && _showingVolume) { _volumeTimer.Stop(); ShowVolumeRow(false); }
 
