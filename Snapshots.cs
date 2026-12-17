@@ -17,6 +17,9 @@ public static class Snapshots
         try
         {
             Directory.CreateDirectory(dir);
+            var log = new System.Text.StringBuilder();
+            log.AppendLine($"Efeitos de animação do Windows ligados: {SystemParameters.ClientAreaAnimation}");
+            MainWindow.ForceFullMotion = true;
             var w = new MainWindow(demo: true);
             w.Show();
             await Task.Delay(600);
@@ -29,16 +32,30 @@ public static class Snapshots
                 w.DemoState(state);
                 await Task.Delay(1400);
                 Save(w, Path.Combine(dir, $"{state}.png"));
+                log.AppendLine($"{state}: {w.DemoDiagnostics()}");
             }
 
             // Quadros da animação de abertura (fino → aberto).
             w.DemoState("slim");
             await Task.Delay(1200);
+            // Captura em memória (rápido) e só depois grava, para não atrasar os quadros.
+            var frames = new System.Collections.Generic.List<(RenderTargetBitmap bmp, double ms)>();
+            var sw = System.Diagnostics.Stopwatch.StartNew();
             w.DemoState("open");
-            for (int f = 0; f < 18; f++)
+            while (sw.ElapsedMilliseconds < 800)
             {
-                Save(w, Path.Combine(dir, $"anim-{f:00}.png"));
-                await Task.Delay(40);
+                frames.Add((Capture(w), sw.Elapsed.TotalMilliseconds));
+                await Task.Delay(15);
+            }
+            for (int f = 0; f < frames.Count; f++)
+            {
+                Write(Compose(w, frames[f].bmp), Path.Combine(dir, $"anim-{f:00}.png"));
+                log.AppendLine($"anim-{f:00}: {frames[f].ms:0} ms");
+            }
+            for (int f = 0; f < 4; f++)
+            {
+                await Task.Delay(120);
+                log.AppendLine($"barras +{(f + 1) * 120} ms: {w.DemoDiagnostics()}");
             }
 
             // Capa azul: confere se a cor de destaque continua legível sobre o preto.
@@ -55,6 +72,7 @@ public static class Snapshots
             await Task.Delay(1400);
             Save(w, Path.Combine(dir, "idle.png"));
 
+            File.WriteAllText(Path.Combine(dir, "diagnostico.txt"), log.ToString());
             File.WriteAllText(Path.Combine(dir, "ok.txt"), "ok");
             app.Shutdown(0);
         }
@@ -92,30 +110,42 @@ public static class Snapshots
 
     /// Desenha o notch por cima de um "papel de parede" com uma barra de abas de navegador
     /// maximizado, para ver o que ele cobre.
-    private static void Save(Window w, string path)
+    private static void Save(Window w, string path) => Write(Compose(w, Capture(w)), path);
+
+    private const double Scale = 2;
+
+    private static RenderTargetBitmap Capture(Window w)
     {
-        const double scale = 2;
-        int pw = (int)(w.ActualWidth * scale), ph = (int)(w.ActualHeight * scale);
+        var bmp = new RenderTargetBitmap((int)(w.ActualWidth * Scale), (int)(w.ActualHeight * Scale),
+            96 * Scale, 96 * Scale, PixelFormats.Pbgra32);
+        bmp.Render(w);
+        return bmp;
+    }
 
-        var notch = new RenderTargetBitmap(pw, ph, 96 * scale, 96 * scale, PixelFormats.Pbgra32);
-        notch.Render(w);
-
+    /// Desenha o notch por cima de um "papel de parede" com a barra de abas de um navegador
+    /// maximizado, para ver o que ele cobre.
+    private static RenderTargetBitmap Compose(Window w, RenderTargetBitmap notch)
+    {
         var dv = new DrawingVisual();
         using (var dc = dv.RenderOpen())
         {
             var size = new Rect(0, 0, w.ActualWidth, w.ActualHeight);
             dc.DrawRectangle(new LinearGradientBrush(Color.FromRgb(0x3B, 0x6F, 0xD8), Color.FromRgb(0x0B, 0x1D, 0x45), 90), null, size);
-            // Barra de abas de um navegador maximizado.
             dc.DrawRectangle(new SolidColorBrush(Color.FromRgb(0xDF, 0xE1, 0xE5)), null, new Rect(0, 0, w.ActualWidth, 34));
             for (int t = 0; t < 4; t++)
                 dc.DrawRoundedRectangle(new SolidColorBrush(t == 1 ? Colors.White : Color.FromRgb(0xEC, 0xED, 0xEF)), null,
                     new Rect(8 + t * 128, 6, 120, 28), 8, 8);
             dc.DrawImage(notch, size);
         }
-        var final = new RenderTargetBitmap(pw, ph, 96 * scale, 96 * scale, PixelFormats.Pbgra32);
+        var final = new RenderTargetBitmap(notch.PixelWidth, notch.PixelHeight, 96 * Scale, 96 * Scale, PixelFormats.Pbgra32);
         final.Render(dv);
+        return final;
+    }
+
+    private static void Write(BitmapSource bmp, string path)
+    {
         var enc = new PngBitmapEncoder();
-        enc.Frames.Add(BitmapFrame.Create(final));
+        enc.Frames.Add(BitmapFrame.Create(bmp));
         using var fs = File.Create(path);
         enc.Save(fs);
     }

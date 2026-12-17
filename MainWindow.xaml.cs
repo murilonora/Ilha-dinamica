@@ -32,7 +32,7 @@ public partial class MainWindow : Window
         NotchState.Idle => Settings.SlimWhenClosed ? new Size(180, 6) : new Size(220, 28),
         NotchState.Slim => new Size(220, 6),
         NotchState.Closed => new Size(260, 32),
-        NotchState.Peek => new Size(360, 64),
+        NotchState.Peek => new Size(360, 72),
         _ => new Size(420, 172),
     };
 
@@ -200,13 +200,21 @@ public partial class MainWindow : Window
     /// (live-activities.md › Creating Live Activity layouts: margens concêntricas).
     private static (Thickness art, double artSize, Thickness bars, double barsScale) LayoutFor(NotchState s) => s switch
     {
-        NotchState.Peek => (new Thickness(12, 12, 0, 0), 40, new Thickness(0, 25, 16, 0), 1.15),
+        NotchState.Peek => (new Thickness(12, 12, 0, 0), 48, new Thickness(0, 29, 16, 0), 1.15),
         NotchState.Open => (new Thickness(16, 16, 0, 0), 62, new Thickness(0, 40, 16, 0), 1.3),
         _ => (new Thickness(6, 6, 0, 0), 20, new Thickness(0, 9, 10, 0), 1.0),
     };
 
     /// Windows: Configurações › Acessibilidade › Efeitos visuais › Efeitos de animação.
-    private static bool ReducedMotion => !SystemParameters.ClientAreaAnimation;
+    private static bool ReducedMotion => !ForceFullMotion && !SystemParameters.ClientAreaAnimation;
+
+    /// Só para o modo de demonstração: ignora a opção de animação do Windows.
+    internal static bool ForceFullMotion { get; set; }
+
+    internal string DemoDiagnostics() =>
+        $"ClientAreaAnimation={SystemParameters.ClientAreaAnimation}; BarsPlaying={_barsPlaying}; " +
+        $"Bars=[{string.Join(", ", _bars.ConvertAll(b => b.ScaleY.ToString("0.00", CultureInfo.InvariantCulture)))}]; " +
+        $"Island={Island.ActualWidth:0}x{Island.ActualHeight:0}";
 
     private void UpdateState() => UpdateState(force: false);
 
@@ -246,6 +254,8 @@ public partial class MainWindow : Window
         Art.BeginAnimation(OpacityProperty, new DoubleAnimation(hasMedia ? 1 : 0, fadeDur));
         Bars.BeginAnimation(OpacityProperty, new DoubleAnimation(hasMedia ? 1 : 0, fadeDur));
 
+        // Fino, a sombra borra as abas logo abaixo: some.
+        Glow.BeginAnimation(DropShadowEffect.OpacityProperty, new DoubleAnimation(size.Height < 10 ? 0 : 0.35, fadeDur));
         SlimLine.BeginAnimation(OpacityProperty, new DoubleAnimation(next == NotchState.Slim ? 1 : 0, fadeDur));
         if (next is NotchState.Open or NotchState.Slim) UpdateProgress();
         if (next != NotchState.Open && _showingVolume) { _volumeTimer.Stop(); ShowVolumeRow(false); }
@@ -400,8 +410,10 @@ public partial class MainWindow : Window
 
     private void UpdateVolumeRow(float level, bool muted)
     {
-        double track = Math.Max(0, ((FrameworkElement)VolumeFill.Parent).ActualWidth);
-        VolumeFill.Width = track * level;
+        // Proporção em colunas: funciona mesmo com a linha ainda escondida (sem largura medida).
+        VolumeOn.Width = new GridLength(level, GridUnitType.Star);
+        VolumeOff.Width = new GridLength(1 - level, GridUnitType.Star);
+        VolumeFill.Visibility = level > 0.005 ? Visibility.Visible : Visibility.Hidden;
         VolumeText.Text = muted ? "Mudo" : $"{Math.Round(level * 100)}";
         VolumeWaves.Opacity = muted || level == 0 ? 0.25 : level < 0.5 ? 0.6 : 1;
     }
@@ -542,7 +554,7 @@ public partial class MainWindow : Window
 public sealed class ProportionalRadiusConverter : System.Windows.Data.IValueConverter
 {
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
-        => new CornerRadius((double)value * 0.28);
+        => new CornerRadius((double)value * 0.24);
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
         => throw new NotSupportedException();
 }
