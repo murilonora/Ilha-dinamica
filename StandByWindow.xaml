@@ -35,18 +35,18 @@
                         </TextBlock>
 
                         <!-- Clima: ícone, temperatura agora, descrição e máxima/mínima do dia -->
-                        <StackPanel x:Name="WeatherRow" Orientation="Horizontal" Margin="6,22,0,0" Visibility="Collapsed"
+                        <StackPanel x:Name="WeatherRow" Orientation="Horizontal" Margin="6,26,0,0" Visibility="Collapsed"
                                     AutomationProperties.Name="Clima">
-                            <Viewbox Width="40" Height="40" VerticalAlignment="Center">
+                            <Viewbox Width="52" Height="52" VerticalAlignment="Center">
                                 <Path x:Name="WeatherIcon" Width="24" Height="24" Stroke="#FFE6E6E6" StrokeThickness="1.8"
                                       StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
                             </Viewbox>
-                            <TextBlock x:Name="WeatherTemp" Foreground="#FFE6E6E6" FontSize="34" FontWeight="SemiBold"
-                                       Margin="12,0,0,0" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular"/>
-                            <TextBlock x:Name="WeatherText" Foreground="#FF9A9A9A" FontSize="25" FontWeight="Medium"
-                                       Margin="14,0,0,0" VerticalAlignment="Center"/>
-                            <TextBlock x:Name="WeatherRange" Foreground="#FF8A8A8A" FontSize="22" FontWeight="Medium"
-                                       Margin="14,2,0,0" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular"/>
+                            <TextBlock x:Name="WeatherTemp" Foreground="#FFE6E6E6" FontSize="44" FontWeight="SemiBold"
+                                       Margin="14,0,0,0" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular"/>
+                            <TextBlock x:Name="WeatherText" Foreground="#FFAAAAAA" FontSize="32" FontWeight="Medium"
+                                       Margin="16,0,0,0" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="WeatherRange" Foreground="#FF8A8A8A" FontSize="28" FontWeight="Medium"
+                                       Margin="16,2,0,0" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular"/>
                         </StackPanel>
                     </StackPanel>
 

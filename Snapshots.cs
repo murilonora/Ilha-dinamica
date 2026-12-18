@@ -123,17 +123,18 @@ public static class Snapshots
     private static async Task SaveWeatherFrames(MainWindow notch, string dir, System.Text.StringBuilder log)
     {
         Directory.CreateDirectory(dir);
-        var kinds = new (string name, WeatherKind kind, bool day, string text)[]
+        var kinds = new (string name, WeatherKind kind, bool day, string text, double k)[]
         {
-            ("1-sol", WeatherKind.Clear, true, "Ensolarado"),
-            ("2-noite", WeatherKind.Clear, false, "Céu limpo"),
-            ("3-poucas-nuvens", WeatherKind.PartlyCloudy, true, "Parcialmente nublado"),
-            ("4-nublado", WeatherKind.Cloudy, true, "Nublado"),
-            ("5-neblina", WeatherKind.Fog, true, "Neblina"),
-            ("6-garoa", WeatherKind.Drizzle, true, "Garoa"),
-            ("7-chuva", WeatherKind.Rain, true, "Chuva"),
-            ("8-temporal", WeatherKind.Storm, true, "Tempestade"),
-            ("9-neve", WeatherKind.Snow, true, "Neve"),
+            ("1-sol", WeatherKind.Clear, true, "Ensolarado", 1),
+            ("2-noite", WeatherKind.Clear, false, "Céu limpo", 1),
+            ("3-poucas-nuvens", WeatherKind.PartlyCloudy, true, "Parcialmente nublado", 1),
+            ("4-nublado", WeatherKind.Cloudy, true, "Nublado", 1),
+            ("5-neblina", WeatherKind.Fog, true, "Neblina", 1),
+            ("6-garoa", WeatherKind.Drizzle, true, "Garoa", 1),
+            ("7-chuva-fraca", WeatherKind.Rain, true, "Chuva fraca", 0.6),
+            ("7-chuva-forte", WeatherKind.Rain, true, "Chuva forte", 1.5),
+            ("8-temporal", WeatherKind.Storm, true, "Tempestade", 1),
+            ("9-neve", WeatherKind.Snow, true, "Neve", 1),
         };
         int w = (int)SystemParameters.PrimaryScreenWidth, h = (int)SystemParameters.PrimaryScreenHeight;
         var sb = new StandByWindow(notch, demo: true) { Width = w, Height = h, Left = 0, Top = 0 };
@@ -141,10 +142,10 @@ public static class Snapshots
         await Task.Delay(1600);
         var watch = System.Diagnostics.Stopwatch.StartNew();
         int frames = 0;
-        foreach (var (name, kind, day, text) in kinds)
+        foreach (var (name, kind, day, text, k) in kinds)
             for (int f = 0; f < 30; f++)
             {
-                sb.DemoWeather(kind, day, text, f / 15.0);
+                sb.DemoWeather(kind, day, text, f / 15.0, k);
                 await Task.Delay(15);
                 var bmp = new RenderTargetBitmap(w, h, 96, 96, PixelFormats.Pbgra32);
                 bmp.Render(sb);

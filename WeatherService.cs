@@ -10,7 +10,8 @@ namespace SpotIsland;
 
 public enum WeatherKind { Clear, PartlyCloudy, Cloudy, Fog, Drizzle, Rain, Snow, Storm }
 
-public sealed record Weather(double Temperature, double Max, double Min, WeatherKind Kind, bool IsDay, string Description);
+/// Intensity: 0,6 = fraca, 1 = normal, 1,5 = forte (chuva, garoa, neve e temporal).
+public sealed record Weather(double Temperature, double Max, double Min, WeatherKind Kind, bool IsDay, string Description, double Intensity = 1);
 
 /// Clima atual pelo Open-Meteo (gratuito, sem cadastro).
 /// Local: a cidade escolhida no ícone da bandeja; se não houver, a localização do Windows;
@@ -128,8 +129,16 @@ public static class WeatherService
             cur.GetProperty("temperature_2m").GetDouble(),
             daily.GetProperty("temperature_2m_max")[0].GetDouble(),
             daily.GetProperty("temperature_2m_min")[0].GetDouble(),
-            kind, day, text);
+            kind, day, text, IntensityOf(code));
     }
+
+    /// Quão forte é a chuva, a garoa, a neve ou o temporal, pelo código WMO.
+    public static double IntensityOf(int code) => code switch
+    {
+        51 or 56 or 61 or 66 or 71 or 80 or 85 => 0.6,
+        55 or 57 or 65 or 67 or 75 or 82 or 86 or 96 or 99 => 1.5,
+        _ => 1,
+    };
 
     /// Códigos WMO usados pelo Open-Meteo.
     public static (WeatherKind, string) Describe(int code, bool day) => code switch

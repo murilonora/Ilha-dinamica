@@ -2,6 +2,8 @@ using System;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Interop;
+using Microsoft.Win32;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
@@ -23,6 +25,8 @@ public partial class StandByWindow : Window
     private int _lastMinute = -1;
     private bool _closing;
     private DateTime _weatherAt = DateTime.MinValue;
+    private IntPtr _displayWatch;
+    private bool _displayOff, _locked;
 
     public StandByWindow(MainWindow notch, bool demo = false)
     {
@@ -40,6 +44,15 @@ public partial class StandByWindow : Window
             PreviewMouseMove += OnMouseMove;
             PreviewMouseDown += (_, _) => Dismiss();
             PreviewKeyDown += (_, _) => Dismiss();
+
+            // Não anima com o monitor apagado nem com o PC bloqueado.
+            SourceInitialized += (_, _) =>
+            {
+                var hwnd = new WindowInteropHelper(this).Handle;
+                _displayWatch = NativeHelpers.WatchDisplayState(hwnd);
+                HwndSource.FromHwnd(hwnd)?.AddHook(PowerHook);
+            };
+            SystemEvents.SessionSwitch += OnSessionSwitch;
         }
 
         // Respiro de 7% em cada lado, em qualquer tamanho de tela.
@@ -63,6 +76,8 @@ public partial class StandByWindow : Window
         {
             _clock.Stop();
             Backdrop.SetWeather(null, true);
+            SystemEvents.SessionSwitch -= OnSessionSwitch;
+            if (_displayWatch != IntPtr.Zero) NativeHelpers.UnregisterPowerSettingNotification(_displayWatch);
             _notch.NowPlayingChanged -= Refresh;
         };
     }
@@ -129,7 +144,7 @@ public partial class StandByWindow : Window
         _weatherAt = DateTime.Now;
         var w = await WeatherService.GetAsync();
         if (w == null) { WeatherRow.Visibility = Visibility.Collapsed; Backdrop.SetWeather(null, true); return; }
-        ShowBackdrop(w.Kind, w.IsDay);
+        ShowBackdrop(w.Kind, w.IsDay, w.Intensity);
         WeatherIcon.Data = WeatherGlyph(w.Kind, w.IsDay);
         WeatherTemp.Text = $"{Math.Round(w.Temperature):0}°";
         WeatherText.Text = w.Description;
@@ -142,15 +157,35 @@ public partial class StandByWindow : Window
         }
     }
 
-    private void ShowBackdrop(WeatherKind kind, bool day)
+    private IntPtr PowerHook(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
-        Backdrop.SetWeather(kind, day);
+        if (msg == NativeHelpers.WM_POWERBROADCAST && NativeHelpers.DisplayOff(wParam, lParam) is bool off)
+        {
+            _displayOff = off;
+            Backdrop.Paused = _displayOff || _locked;
+        }
+        return IntPtr.Zero;
+    }
+
+    private void OnSessionSwitch(object sender, SessionSwitchEventArgs e)
+    {
+        if (e.Reason is SessionSwitchReason.SessionLock or SessionSwitchReason.ConsoleDisconnect or SessionSwitchReason.RemoteDisconnect)
+            _locked = true;
+        else if (e.Reason is SessionSwitchReason.SessionUnlock or SessionSwitchReason.ConsoleConnect or SessionSwitchReason.RemoteConnect)
+            _locked = false;
+        else return;
+        Dispatcher.BeginInvoke(() => Backdrop.Paused = _displayOff || _locked);
+    }
+
+    private void ShowBackdrop(WeatherKind kind, bool day, double intensity)
+    {
+        Backdrop.SetWeather(kind, day, intensity);
         if (Backdrop.Opacity < 1)
             Backdrop.BeginAnimation(OpacityProperty, new DoubleAnimation(1, TimeSpan.FromMilliseconds(1200)) { EasingFunction = new CubicEase() });
     }
 
     /// Só para o teste automático: mostra um clima e congela a animação num instante.
-    internal void DemoWeather(WeatherKind kind, bool day, string description, double seconds)
+    internal void DemoWeather(WeatherKind kind, bool day, string description, double seconds, double intensity = 1)
     {
         WeatherIcon.Data = WeatherGlyph(kind, day);
         WeatherText.Text = description;
@@ -159,7 +194,7 @@ public partial class StandByWindow : Window
         WeatherRow.Opacity = 1;
         Backdrop.BeginAnimation(OpacityProperty, null);
         Backdrop.Opacity = 1;
-        Backdrop.SetWeather(kind, day);
+        Backdrop.SetWeather(kind, day, intensity);
         Backdrop.DemoFrame(seconds);
     }
 
