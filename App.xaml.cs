@@ -15,7 +15,11 @@ public partial class App : Application
     private MainWindow? _notch;
     private StandByWindow? _standBy;
     private readonly System.Windows.Threading.DispatcherTimer _idleTimer = new() { Interval = TimeSpan.FromSeconds(5) };
-    private static readonly TimeSpan StandByAfter = TimeSpan.FromMinutes(5);
+    private QuickPanel? _panel;
+    private DateTime _panelClosedAt;
+    private SettingsWindow? _settings;
+
+    public static App? Instance => Current as App;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -40,34 +44,15 @@ public partial class App : Application
         _idleTimer.Tick += (_, _) =>
         {
             if (_standBy != null || !Settings.StandByEnabled) return;
-            if (NativeHelpers.IdleTime() >= StandByAfter && !NativeHelpers.IsForegroundFullscreen()) ShowStandBy();
+            if (NativeHelpers.IdleTime() >= TimeSpan.FromMinutes(Settings.StandByMinutes) && !NativeHelpers.IsForegroundFullscreen()) ShowStandBy();
         };
         _idleTimer.Start();
 
-        var autostart = new WinForms.ToolStripMenuItem("Iniciar com o Windows")
-        {
-            CheckOnClick = true,
-            Checked = IsAutostartEnabled()
-        };
-        autostart.CheckedChanged += (_, _) => SetAutostart(autostart.Checked);
-
-        var slim = Toggle("Notch fino quando fechado", Settings.SlimWhenClosed, v => Settings.SlimWhenClosed = v);
-        var onlySpotify = Toggle("Mostrar só o Spotify", Settings.OnlySpotify, v => Settings.OnlySpotify = v);
-        var hideIdle = Toggle("Esconder quando nada estiver tocando", Settings.HideWhenIdle, v => Settings.HideWhenIdle = v);
-        var standBy = Toggle("Relógio de mesa após 5 min parado", Settings.StandByEnabled, v => Settings.StandByEnabled = v);
-        var deviceCard = Toggle("Avisar quando um fone Bluetooth conectar", Settings.DeviceCardEnabled, v => Settings.DeviceCardEnabled = v);
-
+        // Botão direito: menu curto. Botão esquerdo: painel rápido.
         var menu = new WinForms.ContextMenuStrip();
-        menu.Items.Add(slim);
-        menu.Items.Add(onlySpotify);
-        menu.Items.Add(hideIdle);
-        menu.Items.Add(new WinForms.ToolStripSeparator());
-        menu.Items.Add(standBy);
+        menu.Items.Add("Abrir painel", null, (_, _) => OpenPanel());
+        menu.Items.Add("Configurações…", null, (_, _) => OpenSettings());
         menu.Items.Add("Mostrar relógio agora", null, (_, _) => ShowStandBy());
-        menu.Items.Add("Cidade do clima…", null, (_, _) => new CityDialog().Show());
-        menu.Items.Add(deviceCard);
-        menu.Items.Add(new WinForms.ToolStripSeparator());
-        menu.Items.Add(autostart);
         menu.Items.Add(new WinForms.ToolStripSeparator());
         menu.Items.Add("Sair", null, (_, _) => Shutdown());
 
@@ -82,9 +67,40 @@ public partial class App : Application
             Visible = true,
             ContextMenuStrip = menu
         };
+        _tray.MouseClick += (_, ev) => { if (ev.Button == WinForms.MouseButtons.Left) OpenPanel(); };
+
+        if (!Settings.WelcomeShown)
+        {
+            var later = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1.5) };
+            later.Tick += (_, _) => { later.Stop(); new WelcomeWindow().Show(); };
+            later.Start();
+        }
     }
 
-    private void ShowStandBy()
+    /// Abre (ou fecha, se já estiver aberto) o painel rápido.
+    public void OpenPanel()
+    {
+        if (_notch == null) return;
+        if (_panel != null) { _panel.Close(); return; }
+        // O clique no ícone tira o foco do painel e já o fecha; não reabrir no mesmo clique.
+        if (DateTime.Now - _panelClosedAt < TimeSpan.FromMilliseconds(300)) return;
+        _panel = new QuickPanel(_notch);
+        _panel.Closed += (_, _) => { _panel = null; _panelClosedAt = DateTime.Now; };
+        _panel.Show();
+    }
+
+    /// Abre a janela completa de configurações (ou traz para frente).
+    public void OpenSettings()
+    {
+        if (_notch == null) return;
+        if (_settings != null) { _settings.Activate(); return; }
+        _settings = new SettingsWindow(_notch);
+        _settings.Closed += (_, _) => _settings = null;
+        _settings.Show();
+        _settings.Activate();
+    }
+
+    public void ShowStandBy()
     {
         if (_standBy != null || _notch == null) return;
         _standBy = new StandByWindow(_notch);
@@ -100,12 +116,8 @@ public partial class App : Application
         base.OnExit(e);
     }
 
-    private static WinForms.ToolStripMenuItem Toggle(string text, bool value, Action<bool> set)
-    {
-        var item = new WinForms.ToolStripMenuItem(text) { CheckOnClick = true, Checked = value };
-        item.CheckedChanged += (_, _) => set(item.Checked);
-        return item;
-    }
+    /// O app abre sozinho quando o Windows liga?
+    public static bool AutostartEnabled { get => IsAutostartEnabled(); set => SetAutostart(value); }
 
     private static bool IsAutostartEnabled()
     {

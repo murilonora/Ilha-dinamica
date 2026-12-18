@@ -54,6 +54,11 @@ public partial class MainWindow : Window
     public ImageSource? CurrentArt => _hasArt ? _art : null;
     public Color CurrentAccent => _accentTarget;
     public event Action? NowPlayingChanged;
+
+    /// Controles da música para o painel rápido.
+    public System.Threading.Tasks.Task TogglePlayPauseAsync() => _media.TogglePlayPauseAsync();
+    public System.Threading.Tasks.Task NextAsync() => _media.NextAsync();
+    public System.Threading.Tasks.Task PreviousAsync() => _media.PreviousAsync();
     private readonly SolidColorBrush _accent = new(SpotifyGreen);
     private readonly DispatcherTimer _tick = new() { Interval = TimeSpan.FromMilliseconds(250) };
     private readonly DispatcherTimer _leaveTimer = new() { Interval = TimeSpan.FromMilliseconds(350) };

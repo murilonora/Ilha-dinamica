@@ -4,11 +4,21 @@ namespace SpotIsland;
 
 public partial class CityDialog : Window
 {
-    public CityDialog()
+    [System.Runtime.InteropServices.DllImport("dwmapi.dll")]
+    private static extern int DwmSetWindowAttribute(System.IntPtr hwnd, int attr, ref int value, int size);
+
+    public CityDialog(Window? owner = null)
     {
         InitializeComponent();
+        if (owner != null) Owner = owner;
         CityBox.Text = Settings.WeatherCity ?? "";
         Loaded += (_, _) => { CityBox.Focus(); CityBox.SelectAll(); };
+        if (owner == null) WindowStartupLocation = WindowStartupLocation.CenterScreen;
+        SourceInitialized += (_, _) =>
+        {
+            int on = 1;
+            DwmSetWindowAttribute(new System.Windows.Interop.WindowInteropHelper(this).Handle, 20, ref on, sizeof(int));
+        };
     }
 
     private async void Save_Click(object sender, RoutedEventArgs e)

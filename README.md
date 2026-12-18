@@ -22,16 +22,17 @@ Funciona com o Spotify e com outros players que aparecem nos controles de mídia
 2. Dê dois cliques. Se aparecer "O Windows protegeu o computador", clique em **Mais informações → Executar assim mesmo** (o exe não é assinado).
 3. Abra o Spotify e toque uma música.
 
-O app não aparece na barra de tarefas: as opções ficam no ícone da bandeja (perto do relógio):
+Na primeira vez, aparece uma tela de boas-vindas explicando o básico.
 
-- **Notch fino quando fechado** (ligado por padrão; desligado, fica uma pílula maior com capa e equalizador)
-- **Mostrar só o Spotify**
-- **Esconder quando nada estiver tocando**
-- **Relógio de mesa após 5 min parado** e **Mostrar relógio agora**
-- **Cidade do clima…** (sem cidade escolhida, usa a localização do Windows ou, se ela estiver desligada, a cidade aproximada da internet)
-- **Avisar quando um fone Bluetooth conectar**
-- **Iniciar com o Windows**
-- **Sair**
+O app não aparece na barra de tarefas. As opções ficam no ícone da bandeja (perto do relógio do Windows):
+
+- **Clique no ícone:** abre o **painel rápido**, com a música tocando e blocos de liga/desliga (notch fino, só Spotify, relógio de mesa, clima animado, aviso de fone, esconder parado) e "Mostrar o relógio agora".
+- **Mais opções** (no painel) ou **botão direito → Configurações…:** abre a **janela completa**, com tudo explicado, mais:
+  - depois de quantos minutos parado o relógio aparece (1 a 30);
+  - cidade do clima (automática pela localização do PC, ou escolhida);
+  - iniciar com o Windows;
+  - versão instalada.
+- **Sair:** no painel ou no botão direito.
 
 Requer Windows 10 (versão 2004) ou Windows 11.
 
@@ -43,6 +44,8 @@ Ainda não foi testado em um Windows de verdade. Vale conferir:
 - [ ] Passar o mouse abre o notch; tirar o mouse fecha.
 - [ ] Anterior, tocar/pausar e próxima funcionam.
 - [ ] Clicar na barra de progresso pula a música.
+- [ ] Clicar no ícone da bandeja abre o painel; clicar fora fecha.
+- [ ] "Mais opções" abre as configurações e os interruptores funcionam.
 - [ ] Rodinha do mouse com ele aberto muda o volume.
 - [ ] Trocar de música faz o notch abrir sozinho por uns segundos.
 - [ ] Com zoom de tela em 125% ou 150% (Configurações › Sistema › Tela), ele continua centralizado e nítido.

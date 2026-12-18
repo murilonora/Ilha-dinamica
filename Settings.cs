@@ -21,8 +21,21 @@ public static class Settings
     /// Mostra só o Spotify; desligado, também mostra outros players (padrão: não).
     public static bool OnlySpotify { get => Get("OnlySpotify", false); set => Set("OnlySpotify", value); }
 
-    /// Relógio de mesa depois de 5 minutos sem mexer no PC (padrão: sim).
+    /// Relógio de mesa quando o PC fica parado (padrão: sim).
     public static bool StandByEnabled { get => Get("StandByEnabled", true); set => Set("StandByEnabled", value); }
+
+    /// Depois de quantos minutos parado o relógio de mesa aparece (padrão: 5).
+    public static int StandByMinutes
+    {
+        get => Read("StandByMinutes") is int v && v is >= 1 and <= 60 ? v : 5;
+        set { using (var k = Registry.CurrentUser.CreateSubKey(Key)) k.SetValue("StandByMinutes", value, RegistryValueKind.DWord); Changed?.Invoke(); }
+    }
+
+    /// Fundo do relógio animado conforme o clima (padrão: sim).
+    public static bool WeatherAnimated { get => Get("WeatherAnimated", true); set => Set("WeatherAnimated", value); }
+
+    /// A tela de boas-vindas já foi mostrada?
+    public static bool WelcomeShown { get => Get("WelcomeShown", false); set => Set("WelcomeShown", value); }
 
     /// Cartão no notch quando um fone ou caixa de som Bluetooth conecta (padrão: sim).
     public static bool DeviceCardEnabled { get => Get("DeviceCardEnabled", true); set => Set("DeviceCardEnabled", value); }

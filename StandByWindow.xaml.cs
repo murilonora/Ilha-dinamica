@@ -144,7 +144,7 @@ public partial class StandByWindow : Window
         _weatherAt = DateTime.Now;
         var w = await WeatherService.GetAsync();
         if (w == null) { WeatherRow.Visibility = Visibility.Collapsed; Backdrop.SetWeather(null, true); return; }
-        ShowBackdrop(w.Kind, w.IsDay, w.Intensity);
+        if (Settings.WeatherAnimated || _demo) ShowBackdrop(w.Kind, w.IsDay, w.Intensity); else Backdrop.SetWeather(null, true);
         WeatherIcon.Data = WeatherGlyph(w.Kind, w.IsDay);
         WeatherTemp.Text = $"{Math.Round(w.Temperature):0}°";
         WeatherText.Text = w.Description;

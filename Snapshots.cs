@@ -88,6 +88,15 @@ public static class Snapshots
                 Color.FromRgb(0xFF, 0x7A, 0x3D), Color.FromRgb(0xD6, 0x24, 0x6E), Color.FromRgb(0x5B, 0x1A, 0xA8)));
             await SaveStandBy(w, Path.Combine(dir, "relogio.png"));
 
+            // Painel rápido, configurações, cidade e boas-vindas.
+            var panel = new QuickPanel(w, demo: true);
+            await SaveWindow(panel, Path.Combine(dir, "painel.png"));
+            var settings = new SettingsWindow(w) { Height = 1180 };
+            await SaveWindow(settings, Path.Combine(dir, "configuracoes.png"));
+            await SaveWindow(new CityDialog(), Path.Combine(dir, "cidade.png"));
+            await SaveWindow(new WelcomeWindow(), Path.Combine(dir, "boas-vindas.png"));
+            log.AppendLine($"Versão: {SettingsWindow.AppVersion}");
+
             w.DemoState("idle");
             await Task.Delay(1400);
             Save(w, Path.Combine(dir, "idle.png"));
@@ -154,6 +163,17 @@ public static class Snapshots
             }
         log.AppendLine($"Clima animado: {frames} quadros em {watch.Elapsed.TotalSeconds:0.0} s");
         sb.Close();
+    }
+
+    private static async Task SaveWindow(Window win, string path)
+    {
+        win.Show();
+        await Task.Delay(900);
+        win.UpdateLayout();
+        var bmp = new RenderTargetBitmap((int)(win.ActualWidth * 2), (int)(win.ActualHeight * 2), 192, 192, PixelFormats.Pbgra32);
+        bmp.Render(win);
+        Write(bmp, path);
+        win.Close();
     }
 
     private static MediaSnapshot Song(string title, string artist, Color a, Color b, Color c) =>

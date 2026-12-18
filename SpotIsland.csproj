@@ -13,5 +13,8 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <!-- Aviso só do WinForms; no WPF o DPI por monitor é configurado pelo manifesto -->
     <NoWarn>$(NoWarn);WFAC010</NoWarn>
+    <!-- A versão vem do GitHub Actions (build-N); localmente fica "dev" -->
+    <InformationalVersion>dev</InformationalVersion>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
   </PropertyGroup>
 </Project>
