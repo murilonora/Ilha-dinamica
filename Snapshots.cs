@@ -93,6 +93,9 @@ public static class Snapshots
             Save(w, Path.Combine(dir, "idle.png"));
             await SaveStandBy(w, Path.Combine(dir, "relogio-sem-musica.png"));
 
+            // Fundo animado de cada clima: quadros para montar uma animação.
+            await SaveWeatherFrames(w, Path.Combine(dir, "clima"), log);
+
             File.WriteAllText(Path.Combine(dir, "diagnostico.txt"), log.ToString());
             File.WriteAllText(Path.Combine(dir, "ok.txt"), "ok");
             app.Shutdown(0);
@@ -114,6 +117,41 @@ public static class Snapshots
         var bmp = new RenderTargetBitmap(w, h, 96, 96, PixelFormats.Pbgra32);
         bmp.Render(sb);
         Write(bmp, path);
+        sb.Close();
+    }
+
+    private static async Task SaveWeatherFrames(MainWindow notch, string dir, System.Text.StringBuilder log)
+    {
+        Directory.CreateDirectory(dir);
+        var kinds = new (string name, WeatherKind kind, bool day, string text)[]
+        {
+            ("1-sol", WeatherKind.Clear, true, "Ensolarado"),
+            ("2-noite", WeatherKind.Clear, false, "Céu limpo"),
+            ("3-poucas-nuvens", WeatherKind.PartlyCloudy, true, "Parcialmente nublado"),
+            ("4-nublado", WeatherKind.Cloudy, true, "Nublado"),
+            ("5-neblina", WeatherKind.Fog, true, "Neblina"),
+            ("6-garoa", WeatherKind.Drizzle, true, "Garoa"),
+            ("7-chuva", WeatherKind.Rain, true, "Chuva"),
+            ("8-temporal", WeatherKind.Storm, true, "Tempestade"),
+            ("9-neve", WeatherKind.Snow, true, "Neve"),
+        };
+        int w = (int)SystemParameters.PrimaryScreenWidth, h = (int)SystemParameters.PrimaryScreenHeight;
+        var sb = new StandByWindow(notch, demo: true) { Width = w, Height = h, Left = 0, Top = 0 };
+        sb.Show();
+        await Task.Delay(1600);
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        int frames = 0;
+        foreach (var (name, kind, day, text) in kinds)
+            for (int f = 0; f < 30; f++)
+            {
+                sb.DemoWeather(kind, day, text, f / 15.0);
+                await Task.Delay(15);
+                var bmp = new RenderTargetBitmap(w, h, 96, 96, PixelFormats.Pbgra32);
+                bmp.Render(sb);
+                Write(new TransformedBitmap(bmp, new ScaleTransform(0.5, 0.5)), Path.Combine(dir, $"{name}-{f:000}.png"));
+                frames++;
+            }
+        log.AppendLine($"Clima animado: {frames} quadros em {watch.Elapsed.TotalSeconds:0.0} s");
         sb.Close();
     }
 

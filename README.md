@@ -10,7 +10,7 @@ Um notch estilo MacBook para o Windows que mostra a música que está tocando.
 - Some sozinho quando um jogo ou vídeo está em tela cheia.
 - Clique na capa para abrir o Spotify.
 - **Fone Bluetooth:** quando um fone ou caixa de som conecta, o notch mostra o nome e a bateria.
-- **Relógio de mesa:** depois de 5 minutos sem mexer no PC, a tela vira um relógio grande na cor da capa, com a música e o clima. Mexer o mouse ou apertar uma tecla fecha.
+- **Relógio de mesa:** depois de 5 minutos sem mexer no PC, a tela vira um relógio grande na cor da capa, com a música e o clima. O fundo anima conforme o tempo lá fora: sol, estrelas, nuvens, neblina, garoa, chuva, temporal com raios e neve. Mexer o mouse ou apertar uma tecla fecha.
 
 Funciona com o Spotify e com outros players que aparecem nos controles de mídia do Windows (YouTube no navegador, por exemplo). O Spotify tem prioridade. Não precisa de login nem de chave de API.
 

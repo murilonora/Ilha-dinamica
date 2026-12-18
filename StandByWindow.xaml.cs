@@ -54,6 +54,7 @@ public partial class StandByWindow : Window
             Tick();
             _clock.Start();
             bool reduced = !SystemParameters.ClientAreaAnimation && !MainWindow.ForceFullMotion;
+            Backdrop.Animate = !reduced;
             var fadeIn = new DoubleAnimation(1, TimeSpan.FromMilliseconds(reduced ? 150 : 700)) { EasingFunction = new CubicEase() };
             BeginAnimation(OpacityProperty, fadeIn);
             if (!_demo) Activate();
@@ -61,6 +62,7 @@ public partial class StandByWindow : Window
         Closed += (_, _) =>
         {
             _clock.Stop();
+            Backdrop.SetWeather(null, true);
             _notch.NowPlayingChanged -= Refresh;
         };
     }
@@ -126,7 +128,8 @@ public partial class StandByWindow : Window
     {
         _weatherAt = DateTime.Now;
         var w = await WeatherService.GetAsync();
-        if (w == null) { WeatherRow.Visibility = Visibility.Collapsed; return; }
+        if (w == null) { WeatherRow.Visibility = Visibility.Collapsed; Backdrop.SetWeather(null, true); return; }
+        ShowBackdrop(w.Kind, w.IsDay);
         WeatherIcon.Data = WeatherGlyph(w.Kind, w.IsDay);
         WeatherTemp.Text = $"{Math.Round(w.Temperature):0}°";
         WeatherText.Text = w.Description;
@@ -137,6 +140,27 @@ public partial class StandByWindow : Window
             WeatherRow.Visibility = Visibility.Visible;
             WeatherRow.BeginAnimation(OpacityProperty, new DoubleAnimation(1, TimeSpan.FromMilliseconds(500)));
         }
+    }
+
+    private void ShowBackdrop(WeatherKind kind, bool day)
+    {
+        Backdrop.SetWeather(kind, day);
+        if (Backdrop.Opacity < 1)
+            Backdrop.BeginAnimation(OpacityProperty, new DoubleAnimation(1, TimeSpan.FromMilliseconds(1200)) { EasingFunction = new CubicEase() });
+    }
+
+    /// Só para o teste automático: mostra um clima e congela a animação num instante.
+    internal void DemoWeather(WeatherKind kind, bool day, string description, double seconds)
+    {
+        WeatherIcon.Data = WeatherGlyph(kind, day);
+        WeatherText.Text = description;
+        WeatherRow.Visibility = Visibility.Visible;
+        WeatherRow.BeginAnimation(OpacityProperty, null);
+        WeatherRow.Opacity = 1;
+        Backdrop.BeginAnimation(OpacityProperty, null);
+        Backdrop.Opacity = 1;
+        Backdrop.SetWeather(kind, day);
+        Backdrop.DemoFrame(seconds);
     }
 
     // Ícones em traço, grade 24×24.
