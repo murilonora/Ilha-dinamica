@@ -22,6 +22,15 @@ Funciona com o Spotify e com outros players que aparecem nos controles de mídia
 2. Dê dois cliques. Se aparecer "O Windows protegeu o computador", clique em **Mais informações → Executar assim mesmo** (o exe não é assinado).
 3. Abra o Spotify e toque uma música.
 
+### Se o navegador bloquear o download
+
+O `SpotIsland.exe` não tem assinatura digital (um certificado pago), então o Edge e o Chrome desconfiam dele. Se o arquivo ficar como `.crdownload` ou aparecer "não costuma ser baixado":
+
+- **Edge:** aperte **Ctrl + J**, passe o mouse no arquivo, clique em **…** › **Manter** › **Mostrar mais** › **Manter mesmo assim**.
+- **Chrome:** aperte **Ctrl + J** e clique em **Manter** (ou **⋮** › **Baixar arquivo não verificado**).
+- Espere chegar a 100% (o arquivo tem uns 74 MB e termina em `.exe`).
+- Se o Windows mostrar "O Windows protegeu o computador": **Mais informações** › **Executar assim mesmo**.
+
 Na primeira vez, aparece uma tela de boas-vindas explicando o básico.
 
 O app não aparece na barra de tarefas. As opções ficam no ícone da bandeja (perto do relógio do Windows):
@@ -38,24 +47,28 @@ Requer Windows 10 (versão 2004) ou Windows 11.
 
 ## Lista de testes
 
-Ainda não foi testado em um Windows de verdade. Vale conferir:
+Testado num PC de mesa com Windows (build-15). O que foi conferido:
 
-- [ ] Com o Spotify tocando, aparece a faixa fina no topo, centralizada.
-- [ ] Passar o mouse abre o notch; tirar o mouse fecha.
-- [ ] Anterior, tocar/pausar e próxima funcionam.
+- [x] Boas-vindas aparece na primeira vez.
+- [x] Com o Spotify tocando, aparece a faixa fina no topo; passar o mouse abre o notch.
+- [x] Anterior, tocar/pausar e próxima funcionam.
+- [x] Rodinha do mouse com ele aberto muda o volume.
+- [x] Clicar no ícone da bandeja abre o painel; clicar fora fecha.
+- [x] "Mais opções" abre as configurações e os interruptores funcionam.
+- [x] Cidade do clima (automática e escolhida).
+- [x] "Mostrar o relógio agora" abre o relógio com o clima animado; mexer o mouse fecha.
+- [x] Depois de 5 minutos parado o relógio aparece sozinho.
+- [x] Conectar um fone Bluetooth mostra o cartão.
+- [x] Iniciar com o Windows.
+
+Ainda não conferido:
+
 - [ ] Clicar na barra de progresso pula a música.
-- [ ] Clicar no ícone da bandeja abre o painel; clicar fora fecha.
-- [ ] "Mais opções" abre as configurações e os interruptores funcionam.
-- [ ] Rodinha do mouse com ele aberto muda o volume.
 - [ ] Trocar de música faz o notch abrir sozinho por uns segundos.
 - [ ] Com zoom de tela em 125% ou 150% (Configurações › Sistema › Tela), ele continua centralizado e nítido.
 - [ ] Com o navegador maximizado, a faixa fina não atrapalha clicar nas abas.
-- [ ] Um vídeo em tela cheia esconde o notch.
+- [ ] Um vídeo em tela cheia esconde o notch (e o relógio não aparece durante o vídeo).
 - [ ] Com o Spotify fechado e um vídeo do YouTube tocando, ele mostra o vídeo.
-- [ ] Conectar um fone Bluetooth mostra o cartão com o nome (e a bateria, se o Windows informar).
-- [ ] "Mostrar relógio agora" no ícone da bandeja abre o relógio; mexer o mouse ou apertar uma tecla fecha.
-- [ ] Em "Cidade do clima…", digitar a cidade e salvar faz o clima aparecer no relógio.
-- [ ] Depois de 5 minutos parado o relógio aparece sozinho, mas não durante um vídeo em tela cheia.
 
 O GitHub também roda um teste visual a cada atualização (aba **Actions › Teste visual**): ele abre o app num Windows, tira prints de cada estado e guarda em **prints**.
 

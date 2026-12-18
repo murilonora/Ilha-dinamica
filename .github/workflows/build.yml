@@ -27,5 +27,12 @@ jobs:
           tag_name: build-${{ github.run_number }}
           name: SpotIsland (build ${{ github.run_number }})
           make_latest: true
-          body: Baixe o SpotIsland.exe abaixo e dê dois cliques. Não precisa instalar nada.
+          body: |
+            Baixe o **SpotIsland.exe** abaixo (em Assets) e dê dois cliques. Não precisa instalar nada. Os arquivos "Source code" são o código, não o programa.
+
+            **Se o navegador bloquear o download** (o arquivo fica `.crdownload` ou aparece "não costuma ser baixado"), é porque o programa não tem assinatura digital paga:
+            - **Edge:** Ctrl + J › passe o mouse no arquivo › **…** › **Manter** › **Mostrar mais** › **Manter mesmo assim**.
+            - **Chrome:** Ctrl + J › **Manter** (ou **⋮** › **Baixar arquivo não verificado**).
+            - Espere chegar a 100% (uns 74 MB, termina em `.exe`).
+            - Se aparecer "O Windows protegeu o computador": **Mais informações** › **Executar assim mesmo**.
           files: dist/SpotIsland.exe
