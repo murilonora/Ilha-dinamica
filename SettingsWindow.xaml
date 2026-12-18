@@ -38,6 +38,38 @@
             <Setter Property="TextWrapping" Value="Wrap"/>
             <Setter Property="Margin" Value="0,2,0,0"/>
         </Style>
+        <!-- Barra de rolagem fina e escura -->
+        <Style TargetType="ScrollBar">
+            <Setter Property="Width" Value="10"/>
+            <Setter Property="MinWidth" Value="10"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ScrollBar">
+                        <Track x:Name="PART_Track" IsDirectionReversed="True">
+                            <Track.DecreaseRepeatButton>
+                                <RepeatButton Command="ScrollBar.PageUpCommand" Opacity="0" Focusable="False"/>
+                            </Track.DecreaseRepeatButton>
+                            <Track.IncreaseRepeatButton>
+                                <RepeatButton Command="ScrollBar.PageDownCommand" Opacity="0" Focusable="False"/>
+                            </Track.IncreaseRepeatButton>
+                            <Track.Thumb>
+                                <Thumb>
+                                    <Thumb.Template>
+                                        <ControlTemplate TargetType="Thumb">
+                                            <Border x:Name="T" Background="#40FFFFFF" CornerRadius="3" Margin="3,2"/>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="T" Property="Background" Value="#70FFFFFF"/></Trigger>
+                                                <Trigger Property="IsDragging" Value="True"><Setter TargetName="T" Property="Background" Value="#90FFFFFF"/></Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Thumb.Template>
+                                </Thumb>
+                            </Track.Thumb>
+                        </Track>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
         <Style x:Key="Line" TargetType="Border">
             <Setter Property="Height" Value="1"/>
             <Setter Property="Background" Value="{StaticResource Divider}"/>
@@ -133,7 +165,7 @@
                     </Grid>
                     <Grid x:Name="MinutesRow" Style="{StaticResource Row}" MinHeight="48" Margin="52,0,16,12">
                         <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                        <TextBlock Text="Depois de quantos minutos" VerticalAlignment="Center" Foreground="{StaticResource TextSecondary}" FontSize="13"/>
+                        <TextBlock Text="Depois de" VerticalAlignment="Center" Foreground="{StaticResource TextSecondary}" FontSize="13"/>
                         <StackPanel x:Name="MinutePills" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center"/>
                     </Grid>
                     <Border Style="{StaticResource Line}"/>
