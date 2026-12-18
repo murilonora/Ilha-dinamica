@@ -20,6 +20,8 @@ public static class Snapshots
             var log = new System.Text.StringBuilder();
             log.AppendLine($"Efeitos de animação do Windows ligados: {SystemParameters.ClientAreaAnimation}");
             MainWindow.ForceFullMotion = true;
+            var byInternet = await WeatherService.TestInternetLocationAsync();
+            log.AppendLine(byInternet == null ? "Local pela internet: falhou" : $"Local pela internet: {byInternet}");
             WeatherService.DemoLocation = (-23.55, -46.63); // São Paulo, clima de verdade
             var weather = await WeatherService.GetAsync();
             log.AppendLine(weather == null ? "Clima: não carregou" : $"Clima: {weather}");

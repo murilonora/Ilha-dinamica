@@ -13,7 +13,8 @@ public enum WeatherKind { Clear, PartlyCloudy, Cloudy, Fog, Drizzle, Rain, Snow,
 public sealed record Weather(double Temperature, double Max, double Min, WeatherKind Kind, bool IsDay, string Description);
 
 /// Clima atual pelo Open-Meteo (gratuito, sem cadastro).
-/// Local: a cidade escolhida no ícone da bandeja ou, se não houver, a localização do Windows.
+/// Local: a cidade escolhida no ícone da bandeja; se não houver, a localização do Windows;
+/// se ela estiver desligada, a cidade aproximada da conexão de internet.
 public static class WeatherService
 {
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(8) };
@@ -49,12 +50,49 @@ public static class WeatherService
         if (Settings.WeatherLatitude is double lat && Settings.WeatherLongitude is double lon) return (lat, lon);
         try
         {
-            if (await Geolocator.RequestAccessAsync() != GeolocationAccessStatus.Allowed) return null;
-            var geo = new Geolocator { DesiredAccuracy = PositionAccuracy.Default };
-            var pos = await geo.GetGeopositionAsync(TimeSpan.FromMinutes(30), TimeSpan.FromSeconds(6));
-            return (pos.Coordinate.Point.Position.Latitude, pos.Coordinate.Point.Position.Longitude);
+            if (await Geolocator.RequestAccessAsync() == GeolocationAccessStatus.Allowed)
+            {
+                var geo = new Geolocator { DesiredAccuracy = PositionAccuracy.Default };
+                var pos = await geo.GetGeopositionAsync(TimeSpan.FromMinutes(30), TimeSpan.FromSeconds(6));
+                return (pos.Coordinate.Point.Position.Latitude, pos.Coordinate.Point.Position.Longitude);
+            }
         }
-        catch { return null; }
+        catch { }
+        // PC de mesa costuma não ter localização do Windows: usa a cidade aproximada da conexão.
+        return await LocateByInternetAsync();
+    }
+
+    private static (double lat, double lon)? _ipPlace;
+
+    /// Só para o teste automático.
+    internal static Task<(double lat, double lon)?> TestInternetLocationAsync() => LocateByInternetAsync();
+
+    /// Cidade aproximada pelo endereço da conexão de internet (sem cadastro). Guardada até o app fechar.
+    private static async Task<(double lat, double lon)?> LocateByInternetAsync()
+    {
+        if (_ipPlace != null) return _ipPlace;
+        string[][] sources =
+        {
+            new[] { "https://ipwho.is/?fields=success,latitude,longitude", "latitude", "longitude" },
+            new[] { "https://ipapi.co/json/", "latitude", "longitude" },
+        };
+        foreach (var src in sources)
+        {
+            try
+            {
+                using var doc = JsonDocument.Parse(await Http.GetStringAsync(src[0]));
+                var root = doc.RootElement;
+                if (root.TryGetProperty("success", out var ok) && ok.ValueKind == JsonValueKind.False) continue;
+                if (root.TryGetProperty(src[1], out var la) && la.ValueKind == JsonValueKind.Number &&
+                    root.TryGetProperty(src[2], out var lo) && lo.ValueKind == JsonValueKind.Number)
+                {
+                    _ipPlace = (la.GetDouble(), lo.GetDouble());
+                    return _ipPlace;
+                }
+            }
+            catch { }
+        }
+        return null;
     }
 
     /// Procura uma cidade pelo nome. Devolve o nome oficial e as coordenadas, ou null.

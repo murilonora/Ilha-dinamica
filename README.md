@@ -28,7 +28,7 @@ O app não aparece na barra de tarefas: as opções ficam no ícone da bandeja (
 - **Mostrar só o Spotify**
 - **Esconder quando nada estiver tocando**
 - **Relógio de mesa após 5 min parado** e **Mostrar relógio agora**
-- **Cidade do clima…** (sem cidade escolhida, usa a localização do Windows, se estiver ligada)
+- **Cidade do clima…** (sem cidade escolhida, usa a localização do Windows ou, se ela estiver desligada, a cidade aproximada da internet)
 - **Avisar quando um fone Bluetooth conectar**
 - **Iniciar com o Windows**
 - **Sair**
