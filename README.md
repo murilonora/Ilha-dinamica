@@ -1,3 +1,5 @@
+<img src="docs/icone.png" width="96" alt="Ícone do SpotIsland">
+
 # SpotIsland
 
 Um notch estilo MacBook para o Windows que mostra a música que está tocando.

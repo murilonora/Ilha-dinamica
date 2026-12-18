@@ -11,10 +11,15 @@
     <RootNamespace>SpotIsland</RootNamespace>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\SpotIsland.ico</ApplicationIcon>
     <!-- Aviso só do WinForms; no WPF o DPI por monitor é configurado pelo manifesto -->
     <NoWarn>$(NoWarn);WFAC010</NoWarn>
     <!-- A versão vem do GitHub Actions (build-N); localmente fica "dev" -->
     <InformationalVersion>dev</InformationalVersion>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
   </PropertyGroup>
+  <ItemGroup>
+    <!-- Ícone da bandeja, lido no tamanho pequeno certo para o zoom da tela -->
+    <EmbeddedResource Include="Assets\SpotIsland.ico" LogicalName="SpotIsland.ico" />
+  </ItemGroup>
 </Project>

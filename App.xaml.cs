@@ -57,7 +57,11 @@ public partial class App : Application
         menu.Items.Add("Sair", null, (_, _) => Shutdown());
 
         Icon icon;
-        try { icon = Icon.ExtractAssociatedIcon(Environment.ProcessPath!) ?? SystemIcons.Application; }
+        try
+        {
+            using var stream = typeof(App).Assembly.GetManifestResourceStream("SpotIsland.ico")!;
+            icon = new Icon(stream, WinForms.SystemInformation.SmallIconSize);
+        }
         catch { icon = SystemIcons.Application; }
 
         _tray = new WinForms.NotifyIcon
